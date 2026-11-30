@@ -23,14 +23,14 @@ namespace SubControlMAUI.ViewModels
         ApplicationStateService _applicationStateService;
 
 
-[ObservableProperty]
+        [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsNotConnected))]
-        bool isConnected = false;
+        public partial bool IsConnected { get; set; } = false;
 
         public bool IsNotConnected => !IsConnected;
 
         [ObservableProperty]
-        string statusText = "";
+        public partial string StatusText { get; set; } = string.Empty;
 
         public SettingsViewModel(SQLiteService sQLiteService, IAlertService alertService, TcpSocketService tCPService, IMessenger messenger,
         ILogger<SettingsViewModel> logger,
@@ -77,22 +77,22 @@ namespace SubControlMAUI.ViewModels
 
 
         [ObservableProperty]
-        string inputIPAddress;
+        public partial string InputIPAddress { get; set; } = string.Empty;
 
         [ObservableProperty]
-        string port;
+        public partial string Port { get; set; } = string.Empty;
 
-        [ObservableProperty]
-        string upCommand;
+        //[ObservableProperty]
+        //string upCommand;
 
-        [ObservableProperty]
-        string downCommand;
+        //[ObservableProperty]
+        //string downCommand;
 
-        [ObservableProperty]
-        string leftCommand;
+        //[ObservableProperty]
+        //string leftCommand;
 
-        [ObservableProperty]
-        string rightCommand;
+        //[ObservableProperty]
+        //string rightCommand;
 
         [RelayCommand]
         async Task Save()
@@ -104,8 +104,8 @@ namespace SubControlMAUI.ViewModels
             }
             try
             {
-                _sqliteService.config.IPAddress = InputIPAddress;
-                _sqliteService.config.Port = Port;
+                _sqliteService.Config.IPAddress = InputIPAddress;
+                _sqliteService.Config.Port = Port;
 
                 int result = await _sqliteService.SaveConfigAsync(true);
                 if (result != 1)
@@ -128,39 +128,7 @@ namespace SubControlMAUI.ViewModels
             }
         }
 
-        [RelayCommand]
-        async Task Test()
-        {
-
-            
-          //      await _tCPService.SendAsync("Test Command");
-            //await _tCPService.SendMessageFromIPAddressAndPort(IPAddress, Port, "Test Command");
-
-        //    await _alertService.ShowAlertAsync("Info", $"Command Sent", "OK");
-
-
-        }
-
-        [RelayCommand]
-        async Task ListenerStart()
-        {
-        //    await _tCPService.StartAsync(IPAddress, Port);
-            //  await _tCPService.StartTestIPAddressAndPort(IPAddress, Port);
-
-            //     await _tCPService.StartListenerFromIPAddressAndPort(IPAddress, Port);
-
-            //    await _alertService.ShowAlertAsync("Info", $"Listener Started", "OK");
-        }
-
-        //[RelayCommand]
-        //async Task ListenerStop()
-        //{
-        //    // _tCPService.StopListener();
-
-        //  //  _tCPService.StopAsync();
-
-        //    await _alertService.ShowAlertAsync("Info", $"Listener Stopped", "OK");
-        //}
+ 
 
         private async Task<bool> ValidateSettings()
         {
@@ -185,7 +153,7 @@ namespace SubControlMAUI.ViewModels
                 return false;
             }
             int _port;
-            if (!int.TryParse(_sqliteService.config.Port, out _port))
+            if (!int.TryParse(_sqliteService.Config.Port, out _port))
             {
                 StatusText = $"Port Number Is Invalid";
             //    await _alertService.ShowAlertAsync("Error", $"Saved Port Is Invalid", "OK");
@@ -208,8 +176,8 @@ namespace SubControlMAUI.ViewModels
         {
 
 
-            InputIPAddress = _sqliteService.config.IPAddress;
-            Port = _sqliteService.config.Port;
+            InputIPAddress = _sqliteService.Config.IPAddress;
+            Port = _sqliteService.Config.Port;
 
         }
 

@@ -36,7 +36,7 @@ public partial class FeatureOptionViewModel : BaseViewModel
 
     private bool _isRebuilding = false;
     [ObservableProperty]
-    public ObservableCollection<UsbSerialPortInfo> availablePorts = new();
+    public partial ObservableCollection<UsbSerialPortInfo> AvailablePorts { get; set; } = new();
 
     //    private readonly List<FunctionToPortEntry> _allFunctions = new()
     //{
@@ -208,10 +208,10 @@ public partial class FeatureOptionViewModel : BaseViewModel
 
     }
     [ObservableProperty]
-    public bool usbDetailsDownloaded = false;
+    public partial bool UsbDetailsDownloaded { get; set; } = false;
 
     [ObservableProperty]
-    public string statusText = "";
+    public partial string StatusText { get; set; } = "";
 
     [RelayCommand]
     private async Task GoBack()
@@ -393,8 +393,8 @@ public partial class FeatureOptionViewModel : BaseViewModel
                     for (int i = orderedPorts.Count; i < UsbDevices.Count; i++)
                     {
                         UsbDevices[i].Name = $"USB{i + 1}";
-                        UsbDevices[i].Description = null;
-                        UsbDevices[i].PortPath = "";
+                        UsbDevices[i].Description = string.Empty;
+                        UsbDevices[i].PortPath = string.Empty;
                         UsbDevices[i].SetSelectionSilently("Unselected");
                     }
                 }

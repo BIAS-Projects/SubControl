@@ -3,13 +3,13 @@ namespace SubControlMAUI.Models;
 
 public partial class UsbDevice : ObservableObject
 {
-    public Action<UsbDevice, string> OnFunctionSelected { get; set; }
+    public required Action<UsbDevice, string> OnFunctionSelected { get; set; }
     [ObservableProperty]
-    private string _name;
+    public partial string Name { get; set; }
     [ObservableProperty]
-    private string _description = "";
+    public partial string Description { get; set; } = "";
     [ObservableProperty]
-    private string _portPath = "";
+    public partial string PortPath { get; set; } = "";
     private string _selectedFunction = "Unselected";
     public string SelectedFunction
     {

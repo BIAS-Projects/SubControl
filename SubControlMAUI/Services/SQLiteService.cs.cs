@@ -16,7 +16,7 @@ namespace SubControlMAUI.Services
     {
 
         //https://github.com/praeclarum/sqlite-net
-        SQLiteAsyncConnection Database;
+        SQLiteAsyncConnection? Database;
 
         public string LastError { get; set; } = string.Empty;
 
@@ -28,7 +28,7 @@ namespace SubControlMAUI.Services
         {
         }
 
-        public Config config { get; set; }
+        public Config Config { get; set; } = new Config();
 
         async Task Init()
         {
@@ -59,7 +59,7 @@ namespace SubControlMAUI.Services
             try
             {
                 await Init();
-                await Database.DropTableAsync<Config>();
+                await Database!.DropTableAsync<Config>();
                 return true;
             }
             catch (Exception ex)
@@ -76,8 +76,8 @@ namespace SubControlMAUI.Services
             try
             {
                 await Init();
-                config = await Database.Table<Config>().Where(i => i.Id == 0).FirstOrDefaultAsync();
-                if(config is null)
+                Config = await Database!.Table<Config>().Where(i => i.Id == 0).FirstOrDefaultAsync();
+                if(Config is null)
                 {
                     return false;
                 }
@@ -96,7 +96,7 @@ namespace SubControlMAUI.Services
 
         public async Task<bool> SetDefaultConfig()
         {
-            config = new Config
+            Config = new Config
             {
                 Id = 0,
                 IPAddress = "127.0.0.1",
@@ -141,9 +141,9 @@ namespace SubControlMAUI.Services
                 await Init();
 
                 if (isUpdate)
-                    return await Database.UpdateAsync(config);
+                    return await Database!.UpdateAsync(Config);
                 else
-                    return await Database.InsertAsync(config);
+                    return await Database!.InsertAsync(Config);
             }
             catch (Exception ex)
             {
@@ -158,7 +158,7 @@ namespace SubControlMAUI.Services
             try
             {
                 await Init();
-                return await Database.DeleteAllAsync<Config>();
+                return await Database!.DeleteAllAsync<Config>();
             }
             catch (Exception ex)
             {

@@ -26,7 +26,7 @@ public partial class MainPage : ContentPage
         this.SizeChanged += OnSizeChanged;
     }
 
-    void OnSizeChanged(object sender, EventArgs e)
+    void OnSizeChanged(object? sender, EventArgs e)
     {
         _viewModel.ButtonSize = this.Width * ButtonSizeScalingFactor;
         _viewModel.LayoutSpacing = this.Width * LayoutSizeScalingFactor;

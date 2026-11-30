@@ -58,14 +58,14 @@ public partial class MainViewModel : BaseViewModel
     // -------------------------------------------------------------------------
 
     [ObservableProperty]
-    private bool isConnected;
+    public partial bool IsConnected { get; set; } = false;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotSystemEnabled))]
     [NotifyPropertyChangedFor(nameof(CanEnableSystem))]
     [NotifyPropertyChangedFor(nameof(CanDisableSystem))]
     [NotifyPropertyChangedFor(nameof(SystemToggleButtonImage))]
-    private bool isSystemEnabled;
+    public partial bool IsSystemEnabled { get; set; } = false;
 
     public bool IsNotSystemEnabled => !IsSystemEnabled;
     public bool CanEnableSystem => AppState.IsConnected && !IsSystemEnabled;
@@ -94,28 +94,28 @@ public partial class MainViewModel : BaseViewModel
 
 
     [ObservableProperty]
-    private double buttonSize;
+    public partial double ButtonSize { get; set; }
 
     [ObservableProperty]
-    private double layoutSpacing;
+    public partial double LayoutSpacing { get; set; }
 
     [ObservableProperty]
-    private string statusText = "Disconnected";
+    public partial string StatusText { get; set; } = "Disconnected";
 
     [ObservableProperty]
-    private bool isDarkTheme;
+    public partial bool IsDarkTheme { get; set; } = false;
 
     [ObservableProperty]
-    private Color videoStatusColor;
+    public partial Color VideoStatusColor { get; set; }
 
     [ObservableProperty]
-    private Color sliderStatusColor;
+    public partial Color SliderStatusColor { get; set; }
 
     [ObservableProperty]
-    private Color rotatorStatusColor;
+    public partial Color RotatorStatusColor { get; set; }
 
     [ObservableProperty]
-    private string serverVersion = string.Empty;
+    public partial string ServerVersion { get; set; } = string.Empty;
 
     // -------------------------------------------------------------------------
     // Status colour map
@@ -180,9 +180,9 @@ public partial class MainViewModel : BaseViewModel
         AppState = applicationStateService;
         _tcpService = tcpService;
 
-        videoStatusColor = _statusColours[Status.Unknown];
-        rotatorStatusColor = _statusColours[Status.Unknown];
-        sliderStatusColor = _statusColours[Status.Unknown];
+        VideoStatusColor = _statusColours[Status.Unknown];
+        RotatorStatusColor = _statusColours[Status.Unknown];
+        SliderStatusColor = _statusColours[Status.Unknown];
 
         RegisterMessages();
 
@@ -295,8 +295,8 @@ public partial class MainViewModel : BaseViewModel
         try
         {
             await _tcpService.StartAsync(
-                _sqliteService.config.IPAddress,
-                int.Parse(_sqliteService.config.Port));
+                _sqliteService.Config.IPAddress,
+                int.Parse(_sqliteService.Config.Port));
 
             if (!AppState.IsConnected)
             {
@@ -449,19 +449,19 @@ public partial class MainViewModel : BaseViewModel
             if (!_sshService.IsConnected)
             {
                 await _sshService.ConnectAsync(
-                    host: _sqliteService.config.IPAddress,
-                    username: _sqliteService.config.PiUserName,
-                    password: _sqliteService.config.PiPassword);
+                    host: _sqliteService.Config.IPAddress,
+                    username: _sqliteService.Config.PiUserName,
+                    password: _sqliteService.Config.PiPassword);
             }
 
             if (_sshService.IsConnected)
             {
-                await _sshService.ShutdownAsync(_sqliteService.config.PiPassword);
+                await _sshService.ShutdownAsync(_sqliteService.Config.PiPassword);
                 StatusText = "Shutdown command sent.";
             }
             else
             {
-                StatusText = $"Unable to connect to {_sqliteService.config.IPAddress}.";
+                StatusText = $"Unable to connect to {_sqliteService.Config.IPAddress}.";
             }
         }
         catch (Exception ex)
@@ -663,7 +663,16 @@ public partial class MainViewModel : BaseViewModel
     {
         var tomInput = AppState.GetFeatureByName(Feature.TOMInput);
         var tomOutput = AppState.GetFeatureByName(Feature.TOMOutput);
-        if (tomInput is null || !tomInput.IsFitted) return;
+        if (tomInput is null || !tomInput.IsFitted)
+        {
+            StatusText = "TOM Input Is Null Or Set To Not Fitted";
+            return;
+        }
+        if (tomOutput is null || !tomOutput.IsFitted)
+        {
+            StatusText = "TOM Output Is Null Or Set To Not Fitted";
+            return;
+        }
 
         IsBusy = true;
         try
@@ -1027,7 +1036,7 @@ public partial class MainViewModel : BaseViewModel
     private void ToggleTheme(bool value)
     {
         IsDarkTheme = value;
-        Application.Current.UserAppTheme = value ? AppTheme.Dark : AppTheme.Light;
+        Application.Current!.UserAppTheme = value ? AppTheme.Dark : AppTheme.Light;
     }
 
     // -------------------------------------------------------------------------
@@ -1067,13 +1076,13 @@ public partial class MainViewModel : BaseViewModel
         }
         else
         {
-            AppState.SnapShotPath = _sqliteService.config.SnapShotPath;
-            AppState.ConfigScreenPassword = _sqliteService.config.ConfigScreenPassword;
-            Models.Rotator.MinRotatorValue = _sqliteService.config.MinRotatorValue;
-            Models.Rotator.MaxRotatorValue = _sqliteService.config.MaxRotatorValue;
-            Models.Rotator.AdjustValue = _sqliteService.config.AdjustValue;
-            Models.RaspberryPi.UserName = _sqliteService.config.PiUserName;
-            Models.RaspberryPi.Password = _sqliteService.config.PiPassword;
+            AppState.SnapShotPath = _sqliteService.Config.SnapShotPath;
+            AppState.ConfigScreenPassword = _sqliteService.Config.ConfigScreenPassword;
+            Models.Rotator.MinRotatorValue = _sqliteService.Config.MinRotatorValue;
+            Models.Rotator.MaxRotatorValue = _sqliteService.Config.MaxRotatorValue;
+            Models.Rotator.AdjustValue = _sqliteService.Config.AdjustValue;
+            Models.RaspberryPi.UserName = _sqliteService.Config.PiUserName;
+            Models.RaspberryPi.Password = _sqliteService.Config.PiPassword;
         }
     }
 
@@ -1116,7 +1125,7 @@ public partial class MainViewModel : BaseViewModel
     private async Task<bool> EnableVideo()
     {
         StatusText = "Checking FFmpeg...";
-        string result = await _dispatcher.SendAndWaitAsync(CameraFeature, "CHECK FFMPEG", "", _timeout);
+        string? result = await _dispatcher.SendAndWaitAsync(CameraFeature, "CHECK FFMPEG", "", _timeout);
         if (result is null)
         {
             StatusText = "Enable failed — FFmpeg not available";
@@ -1237,12 +1246,20 @@ public partial class MainViewModel : BaseViewModel
             var response = JsonSerializer.Deserialize<ListRegisteredResponse>(
                 json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 
+            //return response?.Ok == true && response.Data is not null
+            //    ? response.Data
+            //        .Select(e => e.FunctionName)
+            //        .Where(n => !string.IsNullOrWhiteSpace(n))
+            //        .ToHashSet()
+            //    : new HashSet<string>();
+
             return response?.Ok == true && response.Data is not null
-                ? response.Data
-                    .Select(e => e.FunctionName)
-                    .Where(n => !string.IsNullOrWhiteSpace(n))
-                    .ToHashSet()
-                : new HashSet<string>();
+            ? response.Data
+                .Where(e => !string.IsNullOrWhiteSpace(e.FunctionName))
+                .Select(e => e.FunctionName!)
+                .ToHashSet()
+            : new HashSet<string>();
+
         }
         catch
         {

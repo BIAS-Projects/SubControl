@@ -11,15 +11,15 @@ namespace SubControlMAUI.Services
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsNotConnected))]
-        public bool isConnected = false;
+        public partial bool IsConnected { get; set; } = false;
 
         public bool IsNotConnected => !IsConnected;
 
         [ObservableProperty]
-        public string connectionStatus = "Disconnected";
+        public partial string ConnectionStatus { get; set; } = "Disconnected";
 
         [ObservableProperty]
-        public bool allFeaturesEnabled = false;
+        public partial bool AllFeaturesEnabled { get; set; } = false;
 
         public List<Feature> Features = new List<Feature>()
         {
@@ -36,7 +36,7 @@ namespace SubControlMAUI.Services
     };
 
 
-        public Feature GetFeatureByName(string name)
+        public Feature? GetFeatureByName(string name)
         {
             foreach (Feature feature in Features)
             {

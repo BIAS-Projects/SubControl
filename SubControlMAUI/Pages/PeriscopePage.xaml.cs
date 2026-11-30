@@ -64,58 +64,7 @@ public partial class PeriscopePage : ContentPage
         });
     }
 
-    //private void OnPaintSurface(object? sender, SKPaintSurfaceEventArgs e)
-    //{
-    //    var canvas = e.Surface.Canvas;
 
-    //    canvas.Clear(SKColors.Black);
-
-    //    var frame = _viewModel.CurrentFrame;
-
-    //    if (frame is null)
-    //        return;
-
-    //    var info = new SKImageInfo(
-    //        frame.Width,
-    //        frame.Height,
-    //        SKColorType.Bgra8888,
-    //        SKAlphaType.Premul);
-
-    //    using var bmp = new SKBitmap();
-
-    //    var gcHandle = GCHandle.Alloc(frame.Data, GCHandleType.Pinned);
-
-    //    try
-    //    {
-    //        bmp.InstallPixels(
-    //            info,
-    //            gcHandle.AddrOfPinnedObject(),
-    //            frame.Stride);
-
-    //        float scaleX = (float)e.Info.Width / frame.Width;
-    //        float scaleY = (float)e.Info.Height / frame.Height;
-
-    //        float scale = Math.Min(scaleX, scaleY);
-
-    //        float drawW = frame.Width * scale;
-    //        float drawH = frame.Height * scale;
-
-    //        float offsetX = (e.Info.Width - drawW) / 2f;
-    //        float offsetY = (e.Info.Height - drawH) / 2f;
-
-    //        var destRect = new SKRect(
-    //            offsetX,
-    //            offsetY,
-    //            offsetX + drawW,
-    //            offsetY + drawH);
-
-    //        canvas.DrawBitmap(bmp, destRect, _videoPaint);
-    //    }
-    //    finally
-    //    {
-    //        gcHandle.Free();
-    //    }
-    //}
 
     private void OnPaintSurface(object sender, SKPaintSurfaceEventArgs e)
     {

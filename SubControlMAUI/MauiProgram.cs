@@ -54,8 +54,7 @@ namespace SubControlMAUI
             builder.Services.AddSingleton<AppShell>();
           //  builder.Services.AddSingleton<AppShellViewModel>();
 
-            builder.Services.AddSingleton<CutterCommandSettingsPage>();
-            builder.Services.AddSingleton<CutterCommandViewModel>();
+
 
             builder.Services.AddSingleton<I2CSettingsPage>();
             builder.Services.AddSingleton<I2CSettingsViewModel>();

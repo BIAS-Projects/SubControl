@@ -7,10 +7,10 @@ namespace SubControlMAUI.Models
 {
     public partial class VideoDevice : ObservableObject
     {
-        public Action<VideoDevice, string> OnFunctionSelected { get; set; }
+        public required Action<VideoDevice, string> OnFunctionSelected { get; set; }
 
         [ObservableProperty]
-        private string _name;
+        public partial string Name { get; set; }
 
         private string _selectedFunction = "Unselected";
         public string SelectedFunction

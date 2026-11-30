@@ -7,13 +7,13 @@ public partial class CameraDevice : ObservableObject
     public Action<CameraDevice, string>? OnProfileSelected { get; set; }
 
     [ObservableProperty]
-    private string _deviceId = "";
+    public partial string DeviceId { get; set; } = "";
 
     [ObservableProperty]
-    private string _friendlyName = "";
+    public partial string FriendlyName { get; set; } = "";
 
     [ObservableProperty]
-    private bool _isRegisteredWithMtx;
+    public partial bool IsRegisteredWithMtx { get; set; }
 
     private string _selectedProfile = "Unselected";
     public string SelectedProfile

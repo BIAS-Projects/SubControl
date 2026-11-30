@@ -56,7 +56,7 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
     private DateTime _fpsTimer = DateTime.UtcNow;
 
     [ObservableProperty]
-    private double fps;
+    public partial double Fps { get; set; } = 0;
 
     // -------------------------------------------------------------------------
     // UI state
@@ -65,26 +65,26 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
     private readonly TimeSpan _timeout = TimeSpan.FromSeconds(10);
 
     [ObservableProperty]
-    private string statusText = string.Empty;
+    public partial string StatusText { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string rtspVideoUrl = string.Empty;
+    public partial string RtspVideoUrl { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string rtspFLIRUrl = string.Empty;
+    public partial string RtspFLIRUrl { get; set; } = string.Empty;
 
     public string MTXRTSPPort { get; set; } = "8554";
     public string VideoEndPoint { get; set; } = "/usbcamera";
     public string FlirEndpoint { get; set; } = "/flir";
 
     [ObservableProperty]
-    private bool isStreaming;
+    public partial bool IsStreaming { get; set; } = false;
 
     [ObservableProperty]
-    private double buttonSize;
+    public partial double ButtonSize { get; set; } = 0;
 
     [ObservableProperty]
-    private double layoutSpacing;
+    public partial double LayoutSpacing { get; set; } = 0;
 
     // -------------------------------------------------------------------------
     // Constructor
@@ -179,8 +179,8 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
 
             // Currently using localhost; swap to _sqliteService.config.IPAddress
             // + MTXRTSPPort + endpoint when the server is remote.
-            RtspVideoUrl = $"rtsp://{_sqliteService.config.IPAddress}:8554/usbcamera";
-            RtspFLIRUrl = $"rtsp://{_sqliteService.config.IPAddress}:8554/flir";
+            RtspVideoUrl = $"rtsp://{_sqliteService.Config.IPAddress}:8554/usbcamera";
+            RtspFLIRUrl = $"rtsp://{_sqliteService.Config.IPAddress}:8554/flir";
         }
         catch (Exception ex)
         {

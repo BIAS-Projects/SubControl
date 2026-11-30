@@ -58,113 +58,115 @@ namespace SubControlMAUI.ViewModels
         [NotifyCanExecuteChangedFor(nameof(DeployDotNetAppCommand))]
         [NotifyCanExecuteChangedFor(nameof(DeployFfmpegCommand))]
         [NotifyPropertyChangedFor(nameof(IsNotConnected))]
-        private bool isConnected;
+        public partial bool IsConnected { get; set; } = false;
 
         public bool IsNotConnected => !IsConnected;
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(ConnectCommand))]
-        private bool isBusy;
+        public partial bool IsBusy { get; set; } = false;
+
+
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(ConnectCommand))]
-        private string userName = "pi";
+        public partial string UserName { get; set; } = "pi";
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(ConnectCommand))]
-        private string password = "1234";
+        public partial string Password { get; set; } = "1234";
 
         [ObservableProperty]
-        private bool isStreaming;
+        public partial bool IsStreaming { get; set; } = false;
 
         /// <summary>The full terminal output as a single block of text, newest line last.</summary>
         [ObservableProperty]
-        private string terminalOutput = string.Empty;
+        public partial string TerminalOutput { get; set; } = string.Empty;
 
         // ── MediaMTX deployment properties ────────────────────────────────────
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(DeployMediaMtxCommand))]
-        private string mediaMtxLocalPath = string.Empty;
+        public partial string MediaMtxLocalPath { get; set; } = string.Empty;
 
         [ObservableProperty]
-        private string mediaMtxInstallDir = "/opt/mediamtx";
+        public partial string MediaMtxInstallDir { get; set; } = "/opt/mediamtx";
 
         [ObservableProperty]
-        private string mediaMtxServiceUser = "root";
+        public partial string MediaMtxServiceUser { get; set; } = "root";
 
         [ObservableProperty]
-        private int deployProgress;
+        public partial int DeployProgress { get; set; } = 0;
 
         [ObservableProperty]
-        private string deployStatus = string.Empty;
+        public partial string DeployStatus { get; set; } = string.Empty;
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(DeployMediaMtxCommand))]
-        private bool isDeploying;
+        public partial bool IsDeploying { get; set; } = false;
 
         // ── FFmpeg deployment properties ──────────────────────────────────────
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(DeployFfmpegCommand))]
-        private string ffmpegLocalPath = string.Empty;
+        public partial string FfmpegLocalPath { get; set; } = string.Empty;
 
         [ObservableProperty]
-        private string ffmpegInstallDir = "/usr/local/bin";
+        public partial string FfmpegInstallDir { get; set; } = "/usr/local/bin";
 
         [ObservableProperty]
-        private string ffmpegServiceUser = "root";
+        public partial string FfmpegServiceUser { get; set; } = "root";
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(FfmpegDeployProgressConverted))]
-        private double ffmpegDeployProgress;
+        public partial double FfmpegDeployProgress { get; set; } = 0;
 
         // Converts double (0-100) to native MAUI ProgressBar range (0.0 – 1.0)
         public double FfmpegDeployProgressConverted => FfmpegDeployProgress / 100.0;
 
         [ObservableProperty]
-        private string ffmpegDeployStatus = string.Empty;
+        public partial string FfmpegDeployStatus { get; set; } = string.Empty;
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(DeployFfmpegCommand))]
-        private bool isFfmpegDeploying;
+        public partial bool IsFfmpegDeploying { get; set; } = false;
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(DeployDotNetAppCommand))]
-        private string dotNetLocalPath = "D:\\repository\\SubControl\\SubConsole\\bin\\Debug\\net10.0\\publish\\linux-arm64";
+        public partial string DotNetLocalPath { get; set; } = "D:\\repository\\SubControl\\SubConsole\\bin\\Debug\\net10.0\\publish\\linux-arm64";
 
         [ObservableProperty]
-        private string dotNetInstallDir = "/opt/subconsole";
+        public partial string DotNetInstallDir { get; set; } = "/opt/subconsole";
 
         [ObservableProperty]
-        private string dotNetExecutableName = "SubConsole";
+        public partial string DotNetExecutableName { get; set; } = "SubConsole";
 
         [ObservableProperty]
-        private string dotNetServiceName = "subconsole";
+        public partial string DotNetServiceName { get; set; } = "subconsole";
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(DotNetDeployProgressConverted))]
-        private double dotNetDeployProgress;
+        public partial double DotNetDeployProgress { get; set; } = 0;
 
         // Converts double (0-100) from script callback payload to native MAUI ProgressBar range (0.0 - 1.0)
         public double DotNetDeployProgressConverted => DotNetDeployProgress / 100.0;
 
         [ObservableProperty]
-        private string dotNetDeployStatus = string.Empty;
+        public partial string DotNetDeployStatus { get; set; } = string.Empty;
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(DeployDotNetAppCommand))]
-        private bool isDotNetDeploying;
+        public partial bool IsDotNetDeploying { get; set; } = false;
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(ConfigureUartAndRebootCommand))]
-        private bool _isConfiguringUart;
+        public partial bool IsConfiguringUart { get; set; } = false;
 
         [ObservableProperty]
-        private string _uartConfigStatus = string.Empty;
+        public partial string UartConfigStatus { get; set; } = string.Empty;
 
         [ObservableProperty]
-        private string host = string.Empty;
+        public partial string Host { get; set; } = string.Empty;
 
         // ── Connection commands ───────────────────────────────────────────────
 
@@ -173,17 +175,17 @@ namespace SubControlMAUI.ViewModels
         {
             IsBusy = true;
 
-            AddLine($"Connecting to {_sqliteService.config.IPAddress} as '{UserName}'…", TerminalLineKind.Info);
+            AddLine($"Connecting to {_sqliteService.Config.IPAddress} as '{UserName}'…", TerminalLineKind.Info);
 
             try
             {
                 await _sshService.ConnectAsync(
-                    host: _sqliteService.config.IPAddress,
+                    host: _sqliteService.Config.IPAddress,
                     username: UserName,
                     password: Password);
 
                 IsConnected = true;
-                AddLine($"✓ Connected to {_sqliteService.config.IPAddress}", TerminalLineKind.Success);
+                AddLine($"✓ Connected to {_sqliteService.Config.IPAddress}", TerminalLineKind.Success);
             }
             catch (Exception ex)
             {
@@ -564,7 +566,7 @@ namespace SubControlMAUI.ViewModels
         public void OnAppearing()
         {
             _disposed = false;
-            Host = _sqliteService.config.IPAddress;
+            Host = _sqliteService.Config.IPAddress;
         }
 
         [RelayCommand]

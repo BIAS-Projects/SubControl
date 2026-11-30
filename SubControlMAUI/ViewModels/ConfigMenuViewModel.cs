@@ -42,14 +42,14 @@ public partial class ConfigMenuViewModel : BaseViewModel
 
 
     [ObservableProperty]
-    public double buttonSize;
+    public partial double ButtonSize { get; set; } = 0;
 
     [ObservableProperty]
-    public double layoutSpacing;
+    public partial double LayoutSpacing { get; set; } = 0;
 
     // STATUS
     [ObservableProperty]
-    private string statusText;
+    public partial string StatusText { get; set; } = string.Empty;
 
     // BUSY STATE (from BaseViewModel likely, but included if needed)
     // [ObservableProperty]
@@ -57,7 +57,7 @@ public partial class ConfigMenuViewModel : BaseViewModel
 
     // THEME
     [ObservableProperty]
-    private bool isDarkTheme;
+    public partial bool IsDarkTheme { get; set; } = false;
 
 
     // OPTIONAL: if your XAML uses it

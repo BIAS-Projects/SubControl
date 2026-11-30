@@ -36,33 +36,19 @@ namespace SubControlMAUI.ViewModels
             _sqliteService = sqliteService;
             _folderPicker = folderPicker;
 
-            filePath = _applicationStateService.SnapShotPath;
+            FilePath = _applicationStateService.SnapShotPath;
         }
 
         [ObservableProperty]
-    //    [NotifyPropertyChangedFor(nameof(CanSave))]
-        private string filePath;
+        public partial string FilePath { get; set; } = string.Empty;
 
 
         [ObservableProperty]
-        private static string statusText;
+        public partial string StatusText { get; set; } = string.Empty;
 
         public bool CanSave = true;
 
- //       public bool CanSave => !String.IsNullOrEmpty(FilePath);
 
-        //// Called automatically by CommunityToolkit whenever MinRotatorValue changes
-        //partial void OnMinRotatorValueChanged(int value) => UpdateStatus();
-
-        //// Called automatically by CommunityToolkit whenever MaxRotatorValue changes
-        //partial void OnMaxRotatorValueChanged(int value) => UpdateStatus();
-
-        //private void UpdateStatus()
-        //{
-        //    StatusText = IsMinMaxInvalid
-        //        ? "Invalid: Minimum value must be less than Maximum value"
-        //        : "Ready";
-        //}
 
         static async Task<bool> ArePermissionsGranted()
         {
@@ -80,38 +66,6 @@ namespace SubControlMAUI.ViewModels
 
         }
 
-        //[RelayCommand]
-        //async Task PickFolderStatic(CancellationToken cancellationToken)
-        //{
-        //    IsBusy = true;
-        //    try
-        //    {
-        //        if (!await ArePermissionsGranted())
-        //        {
-        //            return;
-        //        }
-
-        //        var folderResult = await FolderPicker.PickAsync(FilePath, cancellationToken);
-        //        if (folderResult.IsSuccessful)
-        //        {
-        //            var filesCount = Directory.EnumerateFiles(folderResult.Folder.Path).Count();
-        //            StatusText = $"Folder picked: Name - {folderResult.Folder.Name}, Path - {folderResult.Folder.Path}, Files count - {filesCount}";
-        //        }
-        //        else
-        //        {
-        //            StatusText = $"Folder is not picked, {folderResult.Exception.Message}";
-        //        }
-
-        //    }
-        //    catch(Exception ex)
-        //    {
-        //        StatusText = ex.Message;
-        //    }
-        //    finally
-        //    {
-        //        IsBusy = false; 
-        //    }
-        //}
 
 
 
@@ -141,25 +95,6 @@ namespace SubControlMAUI.ViewModels
             { IsBusy = false; }
         }
 
-        //[RelayCommand]
-        //async Task PickFolder(CancellationToken cancellationToken)
-        //{
-        //    if (!await ArePermissionsGranted())
-        //    {
-        //        return;
-        //    }
-
-        //    var initialFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        //    var folderPickerResult = await _folderPicker.PickAsync(initialFolder, cancellationToken);
-        //    if (folderPickerResult.IsSuccessful)
-        //    {
-        //        FilePath = folderPickerResult.Folder.Path;
-        //    }
-        //    else
-        //    {
-        //        StatusText = $"Folder is not picked, {folderPickerResult.Exception.Message}";
-        //    }
-        //}
 
 
         [RelayCommand]
@@ -174,7 +109,7 @@ namespace SubControlMAUI.ViewModels
                     return;
                 }
                 _applicationStateService.SnapShotPath = FilePath;
-                _sqliteService.config.SnapShotPath = FilePath;
+                _sqliteService.Config.SnapShotPath = FilePath;
 
 
                 if (await _sqliteService.SaveConfigAsync(true) == 1)

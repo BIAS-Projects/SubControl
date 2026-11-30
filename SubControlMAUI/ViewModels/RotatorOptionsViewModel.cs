@@ -62,42 +62,42 @@ namespace SubControlMAUI.ViewModels
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(CanSave))]
-        private int minRotatorValue;
+        public partial int MinRotatorValue { get; set; } = 0;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(CanSave))]
-        private int maxRotatorValue;
+        public partial int MaxRotatorValue { get; set; } = 90;
 
         [ObservableProperty]
-        private int adjustValue;
+        public partial int AdjustValue { get; set; } = 1;
 
         [ObservableProperty]
-        private int driveCurrentValue = 50;
+        public partial int DriveCurrentValue { get; set; } = 50;
 
         [ObservableProperty]
-        private int rotatorSpeed = 20;
+        public partial int RotatorSpeed { get; set; } = 20;
 
         [ObservableProperty]
-        private int forwardLimit = 180;
+        public partial int ForwardLimit { get; set; } = 180;
 
         [ObservableProperty]
-        private int backwardLimit = 0;
+        public partial int BackwardLimit { get; set; } = 0;
 
         [ObservableProperty]
-        private int brakePower = 50;
+        public partial int BrakePower { get; set; } = 50;
 
         [ObservableProperty]
-        private string eepromData = "";
+        public partial string EepromData { get; set; } = string.Empty;
 
         [ObservableProperty]
-        private int rotatorStep = 1;
+        public partial int RotatorStep { get; set; } = 1;
 
         [ObservableProperty]
-        private int eepromReadAddress = 11;
+        public partial int EepromReadAddress { get; set; } = 11;
 
 
         [ObservableProperty]
-        private string statusText;
+        public partial string StatusText { get; set; } = string.Empty;
 
         public bool IsMinMaxInvalid => MinRotatorValue >= MaxRotatorValue;
         public bool CanSave => !IsMinMaxInvalid;
@@ -124,9 +124,9 @@ namespace SubControlMAUI.ViewModels
                 Rotator.MinRotatorValue = MinRotatorValue;
                 Rotator.MaxRotatorValue = MaxRotatorValue;
                 Rotator.AdjustValue = AdjustValue;
-                _sqliteService.config.MinRotatorValue = minRotatorValue;
-                _sqliteService.config.MaxRotatorValue = maxRotatorValue;
-                _sqliteService.config.AdjustValue = AdjustValue;
+                _sqliteService.Config.MinRotatorValue = MinRotatorValue;
+                _sqliteService.Config.MaxRotatorValue = MaxRotatorValue;
+                _sqliteService.Config.AdjustValue = AdjustValue;
 
                 if (await _sqliteService.SaveConfigAsync(true) == 1)
                 {
@@ -466,7 +466,7 @@ namespace SubControlMAUI.ViewModels
             try
             {
                 IsBusy = true;
-                string result = await _rotatorViewModel.ReadEepromLocation(eepromReadAddress);
+                string result = await _rotatorViewModel.ReadEepromLocation(EepromReadAddress);
                 if (String.IsNullOrEmpty(result))
                 {
                     StatusText = "Rotator failed to respond to read EEPROM address command";

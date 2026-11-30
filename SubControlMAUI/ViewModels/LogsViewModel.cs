@@ -135,7 +135,7 @@ namespace SubControlMAUI.ViewModels
 
             LogFiles = new ObservableCollection<LogFileEntry>();
 
-            Host = _sqliteService.config?.IPAddress ?? string.Empty;
+            Host = _sqliteService.Config?.IPAddress ?? string.Empty;
 
             LogLevels = new ObservableCollection<string>
     {
@@ -178,49 +178,49 @@ namespace SubControlMAUI.ViewModels
         [NotifyCanExecuteChangedFor(nameof(RefreshLogFilesCommand))]
         [NotifyCanExecuteChangedFor(nameof(StartTailCommand))]
         [NotifyCanExecuteChangedFor(nameof(DownloadLogCommand))]
-        private bool isConnected;
+        public partial bool IsConnected { get; set; } = false;
 
         public bool IsNotConnected => !IsConnected;
 
         [ObservableProperty]
-        private string host = string.Empty;
+        public partial string Host { get; set; } = string.Empty;
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(ConnectCommand))]
-        private string userName = "pi";
+        public partial string UserName { get; set; } = "pi";
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(ConnectCommand))]
-        private string password = "1234";
+        public partial string Password { get; set; } = "1234";
 
         [ObservableProperty]
-        private string statusText = string.Empty;
+        public partial string StatusText { get; set; } = string.Empty;
 
         // ── Log browsing properties ─────────────────────────────────────────────
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(RefreshLogFilesCommand))]
-        private string logFolderPath = string.Empty;
+        public partial string LogFolderPath { get; set; } = string.Empty;
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(DownloadLogCommand))]
         [NotifyCanExecuteChangedFor(nameof(StartTailCommand))]
-        private LogFileEntry? selectedLogFile;
+        public partial LogFileEntry? SelectedLogFile { get; set; }
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(DownloadLogCommand))]
-        private string downloadDestinationFolder = "C:";
+        public partial string DownloadDestinationFolder { get; set; } = "C:";
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(StartTailCommand))]
         [NotifyCanExecuteChangedFor(nameof(StopTailCommand))]
         [NotifyCanExecuteChangedFor(nameof(RefreshLogFilesCommand))]
         [NotifyCanExecuteChangedFor(nameof(DownloadLogCommand))]
-        private bool isTailing;
+        public partial bool IsTailing { get; set; } = true;
 
         /// <summary>The full tail output as a single block of text, newest line last.</summary>
         [ObservableProperty]
-        private string tailOutput = string.Empty;
+        public partial string TailOutput { get; set; } = string.Empty;
 
         public ObservableCollection<LogFileEntry> LogFiles { get; }
 
@@ -231,10 +231,10 @@ namespace SubControlMAUI.ViewModels
         /// </summary>
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(UpdateLogLevelCommand))]
-        private bool isConsoleConnected;
+        public partial bool IsConsoleConnected { get; set; } = false;
 
         [ObservableProperty]
-        private string selectedLogLevel = "Information";
+        public partial string SelectedLogLevel { get; set; } = "Information";
 
         public ObservableCollection<string> LogLevels { get; }
 
@@ -557,7 +557,7 @@ namespace SubControlMAUI.ViewModels
         public void OnAppearing()
         {
 
-            Host = _sqliteService.config.IPAddress;
+            Host = _sqliteService.Config.IPAddress;
             _disposed = false;
 
             IsConnected = _sshService.IsConnected;

@@ -190,7 +190,15 @@ namespace SubControlMAUI.Services
             try
             {
                 var messageBody = JsonSerializer.Deserialize<TCPMessageBody<string>>(body);
-                _messenger.Send(new TcpDataReceivedMessage(messageBody));
+                if (messageBody is not null)
+                {
+                    _messenger.Send(new TcpDataReceivedMessage(messageBody));
+                }
+                else
+                {
+                    _logger.LogError("Failed to deserialize frame body: {Body}", body);
+                    _messenger.Send(new TcpErrorMessage(new Exception("Message body was null")));
+                }
             }
             catch (Exception ex)
             {

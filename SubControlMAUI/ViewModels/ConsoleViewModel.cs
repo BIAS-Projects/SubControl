@@ -61,7 +61,7 @@ namespace SubControlMAUI.ViewModels
 
             // The host is managed via the app's saved configuration; only the
             // credentials are edited here, matching how PiViewModel worked.
-            Host = _sqliteService.config?.IPAddress ?? string.Empty;
+            Host = _sqliteService.Config?.IPAddress ?? string.Empty;
         }
 
         // ── Observable properties ─────────────────────────────────────────────
@@ -71,26 +71,26 @@ namespace SubControlMAUI.ViewModels
         [NotifyCanExecuteChangedFor(nameof(ConnectCommand))]
         [NotifyCanExecuteChangedFor(nameof(DisconnectCommand))]
         [NotifyCanExecuteChangedFor(nameof(RunCommandCommand))]
-        private bool isConnected;
+        public partial bool IsConnected { get; set; }
 
         public bool IsNotConnected => !IsConnected;
 
         [ObservableProperty]
-        private string host = string.Empty;
+        public partial string Host { get; set; } = string.Empty;
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(ConnectCommand))]
-        private string userName = "pi";
+        public partial string UserName { get; set; } = "pi";
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(ConnectCommand))]
-        private string password = "1234";
+        public partial string Password { get; set; } = "1234";
 
         [ObservableProperty]
-        private string commandInput = string.Empty;
+        public partial string CommandInput { get; set; } = string.Empty;
 
         [ObservableProperty]
-        private string statusText = string.Empty;
+        public partial string StatusText { get; set; } = string.Empty;
 
         /// <summary>
         /// The full terminal output as a single block of text, newest line last.
@@ -98,7 +98,7 @@ namespace SubControlMAUI.ViewModels
         /// multiple lines, unlike a per-line CollectionView.
         /// </summary>
         [ObservableProperty]
-        private string terminalOutput = string.Empty;
+        public partial string TerminalOutput { get; set; } = string.Empty;
 
         /// <summary>Previous commands for quick recall (most recent first).</summary>
         public ObservableCollection<string> CommandHistory { get; }
@@ -424,7 +424,7 @@ namespace SubControlMAUI.ViewModels
 
         public void OnAppearing()
         {
-            Host = _sqliteService.config.IPAddress;
+            Host = _sqliteService.Config.IPAddress;
         }
 
     }

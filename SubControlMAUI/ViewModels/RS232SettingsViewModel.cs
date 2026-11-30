@@ -29,52 +29,52 @@ namespace SubControlMAUI.ViewModels
 
 
         [ObservableProperty]
-        string selectedCommPort;
+        public partial string SelectedCommPort { get; set; } = string.Empty;
 
         [ObservableProperty]
-        List<string> commPortList;
+        public partial List<string> CommPortList { get; set; } = new List<string>();
 
         [ObservableProperty]
-        List<string> baudRateList;
+        public partial List<string> BaudRateList { get; set; } = new List<string>();
 
         [ObservableProperty]
-        string selectedBaudRate;
+        public partial string SelectedBaudRate { get; set; } = string.Empty;
 
         [ObservableProperty]
-        List<string> parityList;
+        public partial List<string> ParityList { get; set; } = new List<string>();
 
         [ObservableProperty]
-        string selectedParity;
+        public partial string SelectedParity { get; set; } = string.Empty;
 
         [ObservableProperty]
-        List<string> dataBitsList;
+        public partial List<string> DataBitsList { get; set; } = new List<string>();
 
         [ObservableProperty]
-        string selectedDataBits;
+        public partial string SelectedDataBits { get; set; } = string.Empty;
 
         [ObservableProperty]
-        List<string> stopBitsList;
+        public partial List<string> StopBitsList { get; set; } = new List<string>();
 
         [ObservableProperty]
-        string selectedStopBits;
+        public partial string SelectedStopBits { get; set; } = string.Empty;
 
         [ObservableProperty]
-        List<string> flowControlList;
+        public partial List<string> FlowControlList { get; set; } = new List<string>();
 
         [ObservableProperty]
-        string selectedFlowControl;
+        public partial string SelectedFlowControl { get; set; } = string.Empty;
 
         [RelayCommand]
         async Task Save()
         {
             if (await ValidateSettings())
             {
-                _sqlLiteService.config.Rs232Port = SelectedCommPort;
-                _sqlLiteService.config.BaudRate = Int32.Parse(SelectedBaudRate);
-                _sqlLiteService.config.Parity = SelectedParity;
-                _sqlLiteService.config.DataBits = Int32.Parse(SelectedDataBits);
-                _sqlLiteService.config.StopBits = SelectedStopBits;
-                _sqlLiteService.config.FlowControl = SelectedFlowControl;
+                _sqlLiteService.Config.Rs232Port = SelectedCommPort;
+                _sqlLiteService.Config.BaudRate = Int32.Parse(SelectedBaudRate);
+                _sqlLiteService.Config.Parity = SelectedParity;
+                _sqlLiteService.Config.DataBits = Int32.Parse(SelectedDataBits);
+                _sqlLiteService.Config.StopBits = SelectedStopBits;
+                _sqlLiteService.Config.FlowControl = SelectedFlowControl;
                 //_sqlLiteService.config.PeriscopeUpCommand = UpCommand;
                 //_sqlLiteService.config.PeriscopeDownCommand = DownCommand;
                 //_sqlLiteService.config.CutterLeftCommand = LeftCommand;
@@ -98,17 +98,17 @@ namespace SubControlMAUI.ViewModels
         private void LoadSettings()
         {
 
-            SelectedCommPort = _sqlLiteService.config.Rs232Port;
+            SelectedCommPort = _sqlLiteService.Config.Rs232Port;
             CommPortList = new List<string> { "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "COM10" };
-            SelectedBaudRate = _sqlLiteService.config.BaudRate.ToString();
+            SelectedBaudRate = _sqlLiteService.Config.BaudRate.ToString();
             BaudRateList = new List<string> { "1200", "2400", "4800", "9600", "19200", "38400", "57600", "115200" };
-            SelectedParity = _sqlLiteService.config.Parity;
+            SelectedParity = _sqlLiteService.Config.Parity;
             ParityList = new List<string> { "None", "Even", "Odd", "Mark", "Space" };
-            SelectedDataBits = _sqlLiteService.config.DataBits.ToString();
+            SelectedDataBits = _sqlLiteService.Config.DataBits.ToString();
             DataBitsList = new List<string> { "5", "6", "7", "8" };
-            SelectedStopBits = _sqlLiteService.config.StopBits;
+            SelectedStopBits = _sqlLiteService.Config.StopBits;
             StopBitsList = new List<string> { "None", "One", "OnePointFive", "Two" };
-            SelectedFlowControl = _sqlLiteService.config.FlowControl;
+            SelectedFlowControl = _sqlLiteService.Config.FlowControl;
             FlowControlList = new List<string> { "None", "XOnXOff", "Hardware" };
 
         }

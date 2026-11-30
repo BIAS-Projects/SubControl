@@ -29,7 +29,7 @@ namespace SubConsole.Models
 
         public static string GetStatusCommand { get; set; } = $"$PBLUTP,Q,SYS,INFO*25";
 
-        public static string TurnOffCommand { get; set; }
+        public static string TurnOffCommand { get; set; } = string.Empty;
 
 
     }

@@ -8,8 +8,8 @@ namespace SubControlMAUI.Models;
 
 public record FunctionToPortEntry
 {
-    public string DeviceKey { get; set; }
-    public string FunctionName { get; set; }
+    public string DeviceKey { get; set; } = string.Empty;
+    public string FunctionName { get; set; } = string.Empty;
     public SerialPortSettings Settings { get; set; } = SerialPortSettings.Default;
-    public string  WorkerType { get; set; }
+    public string  WorkerType { get; set; } = string.Empty;
 }

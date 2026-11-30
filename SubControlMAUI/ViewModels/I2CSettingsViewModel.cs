@@ -30,16 +30,16 @@ namespace SubControlMAUI.ViewModels
         }
 
         [ObservableProperty]
-        string selectedBusID;
+        public partial string SelectedBusID { get; set; } = string.Empty;
 
         [ObservableProperty]
-        List<string> busIDList;
+        public partial List<string> BusIDList { get; set; } = new List<string>();
 
         [ObservableProperty]
-        List<string> deviceAddressList;
+        public partial List<string> DeviceAddressList { get; set; } = new List<string>();
 
         [ObservableProperty]
-        string selectedDeviceAddress;
+        public partial string SelectedDeviceAddress { get; set; } = string.Empty;
 
         //[ObservableProperty]
         //List<string> clockRateList;
@@ -55,8 +55,8 @@ namespace SubControlMAUI.ViewModels
         {
             if (await ValidateSettings())
             {
-                _sqlLiteService.config.BusId = Int32.Parse(SelectedBusID);
-                _sqlLiteService.config.DeviceAddress = Int32.Parse(SelectedDeviceAddress);
+                _sqlLiteService.Config.BusId = Int32.Parse(SelectedBusID);
+                _sqlLiteService.Config.DeviceAddress = Int32.Parse(SelectedDeviceAddress);
                 //_sqlLiteService.config.ClockRate = Int32.Parse(SelectedClockRate);
                 if (await _sqlLiteService.SaveConfigAsync(true) == 1)
                 {
@@ -112,8 +112,8 @@ namespace SubControlMAUI.ViewModels
             {
                 DeviceAddressList.Add(i.ToString());
             }
-            SelectedDeviceAddress = _sqlLiteService.config.DeviceAddress.ToString();
-            SelectedBusID = _sqlLiteService.config.BusId.ToString();
+            SelectedDeviceAddress = _sqlLiteService.Config.DeviceAddress.ToString();
+            SelectedBusID = _sqlLiteService.Config.BusId.ToString();
 
     //        SelectedClockRate = _sqlLiteService.config.ClockRate.ToString();
         }

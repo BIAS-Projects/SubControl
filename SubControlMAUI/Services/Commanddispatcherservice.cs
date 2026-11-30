@@ -26,7 +26,7 @@ using static System.Net.Mime.MediaTypeNames;
 /// </summary>
 public sealed class CommandDispatcherService
 {
-    public string Owner { get; set; }
+    public string Owner { get; set; } = string.Empty;
 
     // -------------------------------------------------------------------------
     // Internal pending-operation descriptors

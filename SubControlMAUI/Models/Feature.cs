@@ -29,16 +29,16 @@ namespace SubControlMAUI.Models
         public const string GpioUart0 = "GPIO_UART0"; // must match GpioUartOptions.FunctionName server-side
 
         [ObservableProperty]
-        private string name = string.Empty;
+        public partial string Name { get; set; } = String.Empty;
 
         [ObservableProperty]
-        private bool isFitted = false;
+        public partial bool IsFitted { get; set; } = false;
 
         [ObservableProperty]
-        private bool isCommPortOpen = false;
+        public partial bool IsCommPortOpen { get; set; } = false;
 
         [ObservableProperty]
-        private bool isEnabled = false;
+        public partial bool IsEnabled { get; set; } = false;
 
         // Derived status
         public Status CurrentStatus

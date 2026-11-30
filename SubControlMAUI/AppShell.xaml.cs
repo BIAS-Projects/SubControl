@@ -24,7 +24,6 @@ namespace SubControlMAUI
             Routing.RegisterRoute(nameof(TechPage), typeof(TechPage));
             Routing.RegisterRoute(nameof(RS232SettingsPage), typeof(RS232SettingsPage));
             Routing.RegisterRoute(nameof(I2CSettingsPage), typeof(I2CSettingsPage));
-            Routing.RegisterRoute(nameof(CutterCommandSettingsPage), typeof(CutterCommandSettingsPage));
             Routing.RegisterRoute(nameof(PeriscopeCommandSettingsPage), typeof(PeriscopeCommandSettingsPage));
             Routing.RegisterRoute(nameof(RotatorOptionsPage), typeof(RotatorOptionsPage));
             Routing.RegisterRoute(nameof(USBConfigMenuPage), typeof(USBConfigMenuPage));
