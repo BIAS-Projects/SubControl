@@ -962,10 +962,13 @@ public partial class MainViewModel : BaseViewModel
 
             StatusText = "Video streams ready";
             StatusText = "Opening FLIR control port...";
-            if (await _dispatcher.SendAndWaitAsync(SerialFeature, "OPEN", "TOM FLIR", _timeout) is null)
+            if (!AppState.SysemTesting)
             {
-                StatusText = "FLIR control port open failed";
-                return;
+                if (await _dispatcher.SendAndWaitAsync(SerialFeature, "OPEN", "TOM FLIR", _timeout) is null)
+                {
+                    StatusText = "FLIR control port open failed";
+                    return;
+                }
             }
 
             StatusText = string.Empty;
@@ -1139,15 +1142,18 @@ public partial class MainViewModel : BaseViewModel
             StatusText = "Enable failed — MediaMTX not available";
             return false;
         }
-
-        // TOM power-on: send on "TOM Input", wait for push on "TOM Output"
-        if (await _dispatcher.SendAndWaitForPushAsync(
-                Feature.TOMInput, "WRITE TEXT", TOMCommands.TurnOnAllSystemsCommand,
-                Feature.TOMOutput, IsTomPowerOn,
-                _timeout) is null)
+        if (!AppState.SysemTesting)
         {
-            StatusText = "Enable failed — TOM did not confirm power on";
-         //   return false;
+
+            // TOM power-on: send on "TOM Input", wait for push on "TOM Output"
+            if (await _dispatcher.SendAndWaitForPushAsync(
+                    Feature.TOMInput, "WRITE TEXT", TOMCommands.TurnOnAllSystemsCommand,
+                    Feature.TOMOutput, IsTomPowerOn,
+                    _timeout) is null)
+            {
+                StatusText = "Enable failed — TOM did not confirm power on";
+                return false;
+            }
         }
 
         return true;
@@ -1178,30 +1184,33 @@ public partial class MainViewModel : BaseViewModel
         StatusText = "Rotator Enable failed";
         return false;
 
-        //// Step 1: set speed
-        //if (!await _dispatcher.SendAndWaitForPushAsync(
-        //        Feature.RotatorName, "WRITE TEXT",
-        //        Models.Rotator.GenerateSetSpeedCommandString(),
-        //         Feature.RotatorName,
-        //        response => response.Contains("MSP"),
-        //        _timeout))
+        //if (AppState.SysemTesting)
         //{
-        //    StatusText = "Rotator failed to respond to set speed command";
-        //    return false;
-        //}
+        //    Step 1: set speed
+        //    if (!await _dispatcher.SendAndWaitForPushAsync(
+        //            Feature.RotatorName, "WRITE TEXT",
+        //            Models.Rotator.GenerateSetSpeedCommandString(),
+        //             Feature.RotatorName,
+        //            response => response.Contains("MSP"),
+        //            _timeout))
+        //    {
+        //        StatusText = "Rotator failed to respond to set speed command";
+        //        return false;
+        //    }
 
-        //// Step 2: query firmware (confirms comms are healthy)
-        //if (!await _dispatcher.SendAndWaitForPushAsync(
-        //        Feature.RotatorName, "WRITE TEXT",
-        //        Models.Rotator.GetFirmwareVersion,
-        //        Feature.RotatorName,
-        //        response => response.Contains("MRV"),
-        //        _timeout))
-        //{
-        //    StatusText = "Rotator failed to respond to firmware version request";
-        //    return false;
+        //    Step 2: query firmware(confirms comms are healthy)
+        //    if (!await _dispatcher.SendAndWaitForPushAsync(
+        //            Feature.RotatorName, "WRITE TEXT",
+        //            Models.Rotator.GetFirmwareVersion,
+        //            Feature.RotatorName,
+        //            response => response.Contains("MRV"),
+        //            _timeout))
+        //    {
+        //        StatusText = "Rotator failed to respond to firmware version request";
+        //        return false;
+        //    }
         //}
-        //            return true;
+        return true;
 
     }
 

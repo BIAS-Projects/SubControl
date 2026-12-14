@@ -179,7 +179,7 @@ public sealed record MediaMtxPathConfig
     /// </summary>
     public static string BuildDshowFfmpegCommand(FfmpegCameraOptions opts, string mtxPathName)
     {
-        var sb = new StringBuilder("ffmpeg");
+        var sb = new StringBuilder(".\\ffmpeg");
 
         if (!string.IsNullOrWhiteSpace(opts.PixelFormat))
             sb.Append($" -pixel_format {opts.PixelFormat}");

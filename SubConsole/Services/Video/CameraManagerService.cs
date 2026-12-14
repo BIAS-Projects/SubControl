@@ -586,22 +586,27 @@ public sealed class CameraManagerService : BackgroundService, ICameraManagerServ
     {
         _logger.LogInformation("Unregistering camera {DeviceId}", deviceId);
 
-        var remove = await RemoveStreamAsync(deviceId, token);
-        if (!remove.IsSuccess)
+        await _remapLock.WaitAsync(token);
+        try
         {
-            _logger.LogWarning(
-                "RemoveStream failed during unregister {DeviceId}: {Message}",
-                deviceId, remove.Message);
-        }
+            var remove = await RemoveStreamAsync(deviceId, token);
+            if (!remove.IsSuccess)
+            {
+                _logger.LogWarning(
+                    "RemoveStream failed during unregister {DeviceId}: {Message}",
+                    deviceId, remove.Message);
+            }
 
-        var reg = _registry.GetByDeviceId(deviceId);
-        if (reg is null)
-        {
-            _logger.LogWarning("Unregister: camera {DeviceId} not found", deviceId);
-            return OperationResult.Failure($"Camera {deviceId} not found in registry");
-        }
+            var reg = _registry.GetByDeviceId(deviceId);
+            if (reg is null)
+            {
+                _logger.LogWarning("Unregister: camera {DeviceId} not found", deviceId);
+                return OperationResult.Failure($"Camera {deviceId} not found in registry");
+            }
 
-        return await _registry.UnregisterAsync(reg.Camera);
+            return await _registry.UnregisterAsync(reg.Camera);
+        }
+        finally { _remapLock.Release(); }
     }
 
     public IReadOnlyList<CameraRegistration> GetRegisteredCameras()
@@ -631,12 +636,21 @@ public sealed class CameraManagerService : BackgroundService, ICameraManagerServ
             "using device '{DeviceName}': {Command}",
             reg.StreamPathName, reg.FfmpegOptions.DeviceName, command);
 
+        //var configWithCommand = reg.MtxConfig with
+        //{
+        //    RunOnInit = string.Empty,  // Do not run on startup
+        //    RunOnDemand = command,     // Trigger only when watched
+        //    RunOnDemandCloseAfter = "10s",
+        //    RunOnDemandRestart = true
+        //};
+
         var configWithCommand = reg.MtxConfig with
         {
-            RunOnInit = string.Empty,  // Do not run on startup
-            RunOnDemand = command,     // Trigger only when watched
-            RunOnDemandCloseAfter = "10s",
-            RunOnDemandRestart = true
+            RunOnInit = command,            // start FFmpeg as soon as the path is created
+            RunOnInitRestart = true,        // relaunch if FFmpeg exits
+            RunOnDemand = string.Empty,     // disable on-demand so the two don't compete
+            RunOnDemandRestart = null,
+            RunOnDemandCloseAfter = null
         };
 
         var result = await _mtx.AddPathAsync(reg.StreamPathName, configWithCommand, token);
@@ -843,33 +857,60 @@ public sealed class CameraManagerService : BackgroundService, ICameraManagerServ
 
     // ── Config management ─────────────────────────────────────────────────────
 
+    //public async Task<OperationResult> UpdateFfmpegOptionsAsync(
+    //    string deviceId, FfmpegCameraOptions ffmpegOptions, CancellationToken token = default)
+    //{
+    //    var reg = _registry.GetByDeviceId(deviceId);
+    //    if (reg is null)
+    //        return OperationResult.Failure($"Camera {deviceId} is not registered");
+
+    //    var dbResult = await _registry.UpdateAsync(deviceId, ffmpegOptions, null);
+    //    if (!dbResult.IsSuccess) return dbResult;
+
+    //    if (_activePaths.ContainsKey(deviceId))
+    //    {
+    //        var newCommand = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+    //            ? MediaMtxPathConfig.BuildDshowFfmpegCommand(ffmpegOptions, reg.StreamPathName)
+    //            : MediaMtxPathConfig.BuildV4l2FfmpegCommand(ffmpegOptions, reg.StreamPathName);
+
+    //        var patch = await _mtx.PatchPathAsync(
+    //            reg.StreamPathName,
+    //            reg.MtxConfig with { RunOnInit = newCommand, RunOnDemand = newCommand },
+    //            token);
+
+    //        if (!patch.IsSuccess) return patch;
+    //    }
+
+    //    return OperationResult.Success();
+    //}
+
     public async Task<OperationResult> UpdateFfmpegOptionsAsync(
         string deviceId, FfmpegCameraOptions ffmpegOptions, CancellationToken token = default)
     {
-        var reg = _registry.GetByDeviceId(deviceId);
-        if (reg is null)
-            return OperationResult.Failure($"Camera {deviceId} is not registered");
-
-        var dbResult = await _registry.UpdateAsync(deviceId, ffmpegOptions, null);
-        if (!dbResult.IsSuccess) return dbResult;
-
-        if (_activePaths.ContainsKey(deviceId))
+        await _remapLock.WaitAsync(token);
+        try
         {
-            var newCommand = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-                ? MediaMtxPathConfig.BuildDshowFfmpegCommand(ffmpegOptions, reg.StreamPathName)
-                : MediaMtxPathConfig.BuildV4l2FfmpegCommand(ffmpegOptions, reg.StreamPathName);
+            var reg = _registry.GetByDeviceId(deviceId);
+            if (reg is null)
+                return OperationResult.Failure($"Camera {deviceId} is not registered");
 
-            var patch = await _mtx.PatchPathAsync(
-                reg.StreamPathName,
-                reg.MtxConfig with { RunOnInit = newCommand, RunOnDemand = newCommand },
-                token);
+            var dbResult = await _registry.UpdateAsync(deviceId, ffmpegOptions, null);
+            if (!dbResult.IsSuccess) return dbResult;
 
-            if (!patch.IsSuccess) return patch;
+            // RunOnInit only runs when the path is created, so a running stream must be
+            // deleted and re-added for the new command to take effect.
+            if (_activePaths.ContainsKey(deviceId))
+            {
+                var remove = await RemoveStreamAsync(deviceId, token);
+                if (!remove.IsSuccess) return remove;
+
+                return await AddStreamAsync(deviceId, token);
+            }
+
+            return OperationResult.Success();
         }
-
-        return OperationResult.Success();
+        finally { _remapLock.Release(); }
     }
-
     public async Task<OperationResult> UpdateMtxConfigAsync(
         string deviceId, MediaMtxPathConfig mtxConfig, CancellationToken token = default)
     {
@@ -908,8 +949,21 @@ public sealed class CameraManagerService : BackgroundService, ICameraManagerServ
 
     // ── Auto-discovery ────────────────────────────────────────────────────────
 
+
     public async Task<OperationResultWithValue<int>> AutoDiscoverAsync(
-        bool autoAddToMtx, CancellationToken token = default)
+    bool autoAddToMtx, CancellationToken token = default)
+    {
+        await _remapLock.WaitAsync(token);
+        try
+        {
+            return await AutoDiscoverCoreAsync(autoAddToMtx, token);
+        }
+        finally { _remapLock.Release(); }
+    }
+
+
+    private async Task<OperationResultWithValue<int>> AutoDiscoverCoreAsync(
+        bool autoAddToMtx, CancellationToken token)
     {
         _logger.LogInformation(
             "Starting camera auto-discovery (AutoAddToMtx={AutoAdd})", autoAddToMtx);

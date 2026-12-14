@@ -9,6 +9,8 @@ namespace SubControlMAUI.Services
     public partial class ApplicationStateService : ObservableObject
     {
 
+        public bool SysemTesting { get; set; } = true;
+
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsNotConnected))]
         public partial bool IsConnected { get; set; } = false;
