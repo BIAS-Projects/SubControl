@@ -186,7 +186,6 @@ public sealed class TcpSerialCommandHandler
     {
         _logger.LogDebug("Processing REGISTER command");
 
-        int baudrate;
         SerialWorkerType serialWorkerType;
         FunctionToPortEntry entry;
         try

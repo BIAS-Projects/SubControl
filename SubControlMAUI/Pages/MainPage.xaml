@@ -24,25 +24,53 @@
                   ColumnDefinitions="Auto,Auto"
                   ColumnSpacing="10">
 
-                    <!-- CONNECT -->
-                    <ImageButton
-                    Source="{AppThemeBinding Light=light_ethernet_on.png, Dark=dark_ethernet_on.png}"
-                    WidthRequest="30"
-                    HeightRequest="30"
-                    BackgroundColor="Transparent"
-                    Grid.Column="0"
-                    Command="{Binding ConnectCommand}"
-                    IsEnabled="{Binding AppState.IsNotConnected}" />
+                    <VerticalStackLayout
+                    Spacing="4"
+                    HorizontalOptions="Center">
+                        <!-- CONNECT -->
+
+                        <Label
+                        Text="Connect"
+                        FontSize="14"
+                        HorizontalOptions="Center" 
+                        />
+
+
+                        <ImageButton
+                        Source="{AppThemeBinding Light=light_ethernet_on.png, Dark=dark_ethernet_on.png}"
+                        WidthRequest="30"
+                        HeightRequest="30"
+                        BackgroundColor="Transparent"
+                        Grid.Column="0"
+                        Command="{Binding ConnectCommand}"
+                        IsEnabled="{Binding AppState.IsNotConnected}" />
+                    </VerticalStackLayout>
 
                     <!-- DISCONNECT -->
-                    <ImageButton
+
+                    <VerticalStackLayout
+                    Spacing="4"
+                    HorizontalOptions="Center"
+                    Grid.Column="1">
+
+                        <Label
+                        Text="Disconnect"
+                        FontSize="14"
+                        HorizontalOptions="Center" 
+                        />
+
+                        <ImageButton
                     Source="{AppThemeBinding Light=light_ethernet_off.png, Dark=dark_ethernet_off.png}"
                     WidthRequest="30"
                     HeightRequest="30"
                     BackgroundColor="Transparent"
-                    Grid.Column="1"
+
                     Command="{Binding DisconnectCommand}"
                     IsEnabled="{Binding AppState.IsConnected}" />
+
+
+
+                    </VerticalStackLayout>
 
                 </Grid>
 
@@ -64,11 +92,11 @@
             IsEnabled="{Binding IsConnected}"
             Command="{Binding ToggleSystemCommand}" />
 
-                        <Label
+            <Label
             Text="System"
             FontSize="14"
             HorizontalOptions="Center" 
-/>
+            />
 
                     </VerticalStackLayout>
 
@@ -129,13 +157,62 @@
                   HorizontalOptions="Center"
                   VerticalOptions="Center">
 
+
+
+
+
                 <VerticalStackLayout Grid.Column="0" Spacing="8" HorizontalOptions="Center">
+
+
+                    <!--<Label Text="Power" HorizontalOptions="Center"/>
+                    <Switch ToolTipProperties.Text="Power On Device"></Switch>-->
+
+
+                    <!--<Grid ColumnDefinitions="Auto, Auto" 
+      RowDefinitions="Auto, Auto"
+      ColumnSpacing="15" 
+      RowSpacing="1"
+      HorizontalOptions="Center" 
+      VerticalOptions="Center">
+
+       
+                        <Label Grid.Row="0" Grid.Column="0"
+           Text="Power"
+           VerticalOptions="Center"
+           HorizontalOptions="End"
+           FontSize="16" />
+
+                        <Switch Grid.Row="0" Grid.Column="1"
+            VerticalOptions="Center"
+            IsToggled="{Binding IsNotificationsEnabled}"
+            OnColor="DodgerBlue" 
+            ToolTipProperties.Text="Power On Device" />
+
+                        <Label Grid.Row="1" Grid.Column="0"
+           Text="Enable"
+           VerticalOptions="Center"
+           HorizontalOptions="End"
+           FontSize="16" />
+
+                        <Switch Grid.Row="1" Grid.Column="1"
+            VerticalOptions="Center"
+            IsToggled="{Binding IsNotificationsEnabled}"
+            OnColor="DodgerBlue" 
+            ToolTipProperties.Text="Enable The Device" />
+                    </Grid>-->
+
+
                     <ImageButton Source="{Binding VideoEnableButtonImage}"
                                 WidthRequest="30"
                                 HeightRequest="30"
                                  BackgroundColor="Transparent"
                                  Command="{Binding ToggleVideoEnableCommand}"
                                  IsEnabled="{Binding CanEnableVideo}" />
+                    
+                    
+                    
+                    
+                    
                     <ImageButton
                         Source="{AppThemeBinding Light=light_video.png, Dark=dark_video.png}"
                         WidthRequest="{Binding ButtonSize}"
@@ -143,6 +220,7 @@
                         BackgroundColor="Transparent"
                         Command="{Binding VideoCommand}"
                         IsEnabled="{Binding IsVideoEnabled}" />
+
 
                     <BoxView HeightRequest="8"
                      WidthRequest="60"
@@ -154,13 +232,15 @@
 
                 <!-- ROTATOR -->
                 <VerticalStackLayout Grid.Column="1" Spacing="8" HorizontalOptions="Center">
-                    <ImageButton Source="{Binding RotatorEnableButtonImage}"
-                                WidthRequest="30"
-                                HeightRequest="30"
-                                 BackgroundColor="Transparent"
-                                 Command="{Binding ToggleRotatorEnableCommand}"
-                                 IsEnabled="{Binding CanEnableRotator}" />
-
+                    <Grid ToolTipProperties.Text="Change Device State">
+                        <ImageButton Source="{Binding RotatorEnableButtonImage}"
+                                    ToolTipProperties.Text="Change Device State"
+                                    WidthRequest="30"
+                                    HeightRequest="30"
+                                     BackgroundColor="Transparent"
+                                     Command="{Binding ToggleRotatorEnableCommand}"
+                                     IsEnabled="{Binding CanEnableRotator}" />
+                    </Grid>
                     <ImageButton Source="{AppThemeBinding Light=light_roundabout.png, Dark=dark_roundabout.png}"
                                  WidthRequest="{Binding ButtonSize}"
                                  HeightRequest="{Binding ButtonSize}"

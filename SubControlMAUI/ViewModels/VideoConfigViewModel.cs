@@ -8,6 +8,7 @@ using SubControlMAUI.Services;
 using System.Collections.ObjectModel;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace SubControlMAUI.ViewModels;
 
@@ -230,6 +231,13 @@ public partial class VideoConfigViewModel : BaseViewModel
             return;
         }
 
+        var root = JsonNode.Parse(json);
+        if (root?["data"] is JsonArray dataArray && dataArray.Count == 0)
+        {
+            await MainThread.InvokeOnMainThreadAsync(() => StatusText = "No cameras found, please check Cameras are enabled");
+            return;
+        }
+
         try
         {
             var response = JsonSerializer.Deserialize<ListCamerasResponse>(json,
@@ -257,6 +265,7 @@ public partial class VideoConfigViewModel : BaseViewModel
                     device.SetSelectionSilently("Unselected");
                     Cameras.Add(device);
                 }
+
 
                 CameraDetailsDownloaded = true;
                 StatusText = $"Found {response.Data.Count} camera(s)";

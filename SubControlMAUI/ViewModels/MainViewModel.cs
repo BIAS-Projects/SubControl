@@ -1144,16 +1144,39 @@ public partial class MainViewModel : BaseViewModel
         }
         if (!AppState.SysemTesting)
         {
-
+            StatusText = "Enabling Video System...";
             // TOM power-on: send on "TOM Input", wait for push on "TOM Output"
             if (await _dispatcher.SendAndWaitForPushAsync(
                     Feature.TOMInput, "WRITE TEXT", TOMCommands.TurnOnAllSystemsCommand,
                     Feature.TOMOutput, IsTomPowerOn,
                     _timeout) is null)
             {
-                StatusText = "Enable failed — TOM did not confirm power on";
+                StatusText = "Enable failed — Video System did not confirm power on";
                 return false;
             }
+            //Wait for TOM FLIR comm port to open
+            StatusText = "Waiting for Video system to wake...";
+            int numberOfRetries = 3;
+            TimeSpan retryWaitInterval = TimeSpan.FromMilliseconds(1000);
+            for (int i = 0; i < numberOfRetries; i++)
+            {
+                var flirOpenResult = await _dispatcher.SendAndWaitAsync(SerialFeature, "OPEN", "TOM FLIR", _timeout);
+                if (flirOpenResult is not null)
+                {
+                    break;
+                }
+                // Avoid unnecessary delay after the very last retry fails
+                if (i < numberOfRetries - 1)
+                {
+                    await Task.Delay(retryWaitInterval);
+                }
+                if (i >= numberOfRetries)
+                {
+                    StatusText = "Video system FLIR control port open failed";
+                    return false;
+                }
+            }
+
         }
 
         return true;
