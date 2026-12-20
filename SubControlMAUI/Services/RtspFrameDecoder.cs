@@ -6,10 +6,14 @@ namespace SubControlMAUI.Services;
 
 /// <summary>
 /// Decoded frame payload — raw BGRA pixels ready to blit into a SkiaSharp bitmap.
-/// Rented from ArrayPool — MUST call Release() when the consumer is finished with it.
+/// Rented from ArrayPool — the consumer MUST call Release() when finished with it.
+/// Release() is idempotent, so it is safe to call from multiple code paths
+/// (e.g. a consumer's finally block AND the decoder's exception handler).
 /// </summary>
 public sealed class VideoFrame
 {
+    private int _released;
+
     // Rented buffer — may be larger than Width * Height * 4
     public byte[] Data { get; init; } = [];
 
@@ -20,8 +24,12 @@ public sealed class VideoFrame
     public int Height { get; init; }
     public int Stride { get; init; }
 
-    // Return the rented buffer back to the pool when done rendering
-    public void Release() => ArrayPool<byte>.Shared.Return(Data);
+    // Return the rented buffer to the pool. Safe to call more than once.
+    public void Release()
+    {
+        if (Interlocked.Exchange(ref _released, 1) == 0)
+            ArrayPool<byte>.Shared.Return(Data);
+    }
 }
 
 /// <summary>
@@ -45,6 +53,12 @@ public interface IRtspFrameDecoder : IDisposable
 ///   - Renting byte[] from ArrayPool instead of allocating per frame
 ///   - Single persistent unmanaged frameBuffer for sws_scale output
 ///   - No per-frame heap allocations in the hot path
+///
+/// Shutdown safety:
+///   - No events (frames, status, errors) are raised once Stop() has been called
+///   - An FFmpeg interrupt callback aborts blocking reads so Stop() returns quickly
+///   - Stop() is idempotent and safe to call from Dispose()
+///   - Frames are always released if a consumer throws or nobody is subscribed
 /// </summary>
 public sealed unsafe class RtspFrameDecoder : IRtspFrameDecoder
 {
@@ -60,6 +74,7 @@ public sealed unsafe class RtspFrameDecoder : IRtspFrameDecoder
     // -----------------------------------------------------------------------
     // Private state
     // -----------------------------------------------------------------------
+    private readonly object _lock = new();
     private Thread? _decodeThread;
     private volatile bool _running;
     private CancellationTokenSource _cts = new();
@@ -116,34 +131,77 @@ public sealed unsafe class RtspFrameDecoder : IRtspFrameDecoder
     // -----------------------------------------------------------------------
     public void Start(string rtspUrl)
     {
+        // Stop() joins the old thread, so do it outside the lock
         if (_running) Stop();
 
-        _cts = new CancellationTokenSource();
-        _running = true;
-
-        _decodeThread = new Thread(() => DecodeLoop(rtspUrl, _cts.Token))
+        lock (_lock)
         {
-            IsBackground = true,
-            Name = "FFmpeg-RTSP-Decode",
-            Priority = ThreadPriority.AboveNormal
-        };
-        _decodeThread.Start();
+            var cts = new CancellationTokenSource();
+            _cts = cts;
+            _running = true;
+
+            _decodeThread = new Thread(() => DecodeLoop(rtspUrl, cts))
+            {
+                IsBackground = true,
+                Name = "FFmpeg-RTSP-Decode",
+                Priority = ThreadPriority.AboveNormal
+            };
+            _decodeThread.Start();
+        }
     }
 
     public void Stop()
     {
-        _running = false;
-        _cts.Cancel();
-        _decodeThread?.Join(TimeSpan.FromSeconds(3));
-        _decodeThread = null;
+        CancellationTokenSource cts;
+        Thread? thread;
+
+        lock (_lock)
+        {
+            _running = false;
+            cts = _cts;
+            thread = _decodeThread;
+            _decodeThread = null;
+        }
+
+        try { cts.Cancel(); }
+        catch (ObjectDisposedException) { /* already stopped */ }
+
+        // Never join ourselves (e.g. if a FrameReady handler calls Stop())
+        if (thread != null && thread != Thread.CurrentThread)
+        {
+            // The interrupt callback should make this return almost immediately.
+            // Only dispose the CTS if the thread really has exited.
+            if (thread.Join(TimeSpan.FromSeconds(3)))
+                cts.Dispose();
+        }
     }
 
     // -----------------------------------------------------------------------
     // Core decode loop
     // -----------------------------------------------------------------------
-    private void DecodeLoop(string url, CancellationToken ct)
+    private void DecodeLoop(string url, CancellationTokenSource cts)
     {
         const int SWS_FAST_BILINEAR = 1;
+
+        var ct = cts.Token;
+
+        // Events are suppressed once cancellation has been requested, so nothing
+        // reaches a consumer that is in the middle of tearing down.
+        void RaiseStatus(string msg)
+        {
+            if (!ct.IsCancellationRequested) StatusChanged?.Invoke(msg);
+        }
+
+        void RaiseError(string msg)
+        {
+            if (!ct.IsCancellationRequested) ErrorOccurred?.Invoke(msg);
+        }
+
+        // Interrupt callback: makes blocking calls (open_input, read_frame)
+        // return AVERROR_EXIT as soon as Stop() is called.
+        // Kept in a local and GC.KeepAlive'd in the finally block so the
+        // delegate can't be collected while native code holds a pointer to it.
+        AVIOInterruptCB_callback interruptCb = _ => ct.IsCancellationRequested ? 1 : 0;
 
         AVFormatContext* fmtCtx = null;
         AVCodecContext* codecCtx = null;
@@ -184,6 +242,9 @@ public sealed unsafe class RtspFrameDecoder : IRtspFrameDecoder
             fmtCtx->probesize = 32 * 1024;
             fmtCtx->max_analyze_duration = 0;
 
+            // Must be set before avformat_open_input so the open itself is interruptible
+            fmtCtx->interrupt_callback.callback = interruptCb;
+
             AVDictionary* opts = null;
             ffmpeg.av_dict_set(&opts, "rtsp_transport", "tcp", 0);
             ffmpeg.av_dict_set(&opts, "buffer_size", "1048576", 0);
@@ -199,18 +260,20 @@ public sealed unsafe class RtspFrameDecoder : IRtspFrameDecoder
             int ret = ffmpeg.avformat_open_input(&fmtCtx, url, null, &opts);
             ffmpeg.av_dict_free(&opts);
 
-            if (ret < 0) {
+            if (ret < 0)
+            {
                 RaiseError($"Cannot open stream '{url}': {AvError(ret)}");
-                return; }
+                return;
+            }
 
             // ------------------------------------------------------------------
             // 2. Stream info
             // ------------------------------------------------------------------
             ret = ffmpeg.avformat_find_stream_info(fmtCtx, null);
-            if (ret < 0) 
-            { 
+            if (ret < 0)
+            {
                 RaiseError($"Cannot find stream info: {AvError(ret)}");
-                return; 
+                return;
             }
 
             // ------------------------------------------------------------------
@@ -308,6 +371,9 @@ public sealed unsafe class RtspFrameDecoder : IRtspFrameDecoder
 
                 if (ret < 0)
                 {
+                    // Interrupted by Stop() (AVERROR_EXIT) or cancelled — exit quietly
+                    if (ct.IsCancellationRequested) break;
+
                     if (ret == ffmpeg.AVERROR(ffmpeg.EAGAIN))
                     {
                         Thread.Sleep(1);
@@ -361,34 +427,47 @@ public sealed unsafe class RtspFrameDecoder : IRtspFrameDecoder
                         frame->data, frame->linesize, 0, h,
                         dstData, dstLinesize);
 
+                    // Don't emit anything once Stop() has been requested
+                    if (ct.IsCancellationRequested)
+                    {
+                        ffmpeg.av_frame_unref(frame);
+                        break;
+                    }
+
                     // Rent from pool — replaces 'new byte[bufSize]'
                     var rented = ArrayPool<byte>.Shared.Rent(bufSize);
                     Marshal.Copy(frameBuffer, rented, 0, bufSize);
 
-                    // Fix: if no subscribers, return buffer immediately rather than leaking it
+                    var videoFrame = new VideoFrame
+                    {
+                        Data = rented,
+                        DataLength = bufSize,
+                        Width = w,
+                        Height = h,
+                        Stride = dstLinesize[0]
+                    };
+
                     if (FrameReady is { } handler)
                     {
                         try
                         {
-                            handler.Invoke(new VideoFrame
-                            {
-                                Data = rented,
-                                DataLength = bufSize,
-                                Width = w,
-                                Height = h,
-                                Stride = dstLinesize[0]
-                            });
+                            handler.Invoke(videoFrame);
                         }
-                        catch
+                        catch (Exception ex)
                         {
-                            // Fix: if consumer throws before storing the frame, return buffer
-                            ArrayPool<byte>.Shared.Return(rented);
-                            throw;
+                            // A consumer throwing (e.g. ObjectDisposedException while its
+                            // window closes) must not kill the decode loop. Release() is
+                            // idempotent, so this is safe even if the consumer already
+                            // released the frame before throwing.
+                            videoFrame.Release();
+                            System.Diagnostics.Debug.WriteLine(
+                                $"FrameReady handler threw: {ex.GetType().Name}: {ex.Message}");
                         }
                     }
                     else
                     {
-                        ArrayPool<byte>.Shared.Return(rented);
+                        // No subscribers — return the buffer instead of leaking it
+                        videoFrame.Release();
                     }
 
                     ffmpeg.av_frame_unref(frame);
@@ -407,20 +486,21 @@ public sealed unsafe class RtspFrameDecoder : IRtspFrameDecoder
             if (codecCtx != null) { var c = codecCtx; ffmpeg.avcodec_free_context(&c); }
             if (fmtCtx != null) { var f = fmtCtx; ffmpeg.avformat_close_input(&f); }
             if (frameBuffer != IntPtr.Zero) Marshal.FreeHGlobal(frameBuffer);
-           // if(_running) RaiseStatus("Stopped");
-            _running = false;
-           
 
-           
+            // Keep the interrupt delegate alive until native code is fully done with it
+            GC.KeepAlive(interruptCb);
+
+            // Only clear _running if no newer Start() has replaced this run
+            lock (_lock)
+            {
+                if (ReferenceEquals(_cts, cts)) _running = false;
+            }
         }
     }
 
     // -----------------------------------------------------------------------
     // Helpers
     // -----------------------------------------------------------------------
-    private void RaiseStatus(string msg) => StatusChanged?.Invoke(msg);
-    private void RaiseError(string msg) => ErrorOccurred?.Invoke(msg);
-
     private static string AvError(int code)
     {
         var buf = new byte[1024];

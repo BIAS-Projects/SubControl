@@ -3,6 +3,7 @@ using CommunityToolkit.Maui;
 using CommunityToolkit.Maui.Storage;
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
+using Microsoft.Maui.LifecycleEvents;
 using SkiaSharp.Views.Maui.Controls.Hosting;
 using SubControlMAUI.Pages;
 using SubControlMAUI.Services;
@@ -14,6 +15,9 @@ namespace SubControlMAUI
     {
         public static MauiApp CreateMauiApp()
         {
+
+
+
 
             // Call this FIRST before any FFmpeg service is registered or resolved
             RtspFrameDecoder.InitialiseFfmpeg();
@@ -122,6 +126,26 @@ namespace SubControlMAUI
 
             // Register the FolderPicker as a singleton
             builder.Services.AddSingleton<IFolderPicker>(FolderPicker.Default);
+
+
+            //  Handles 0x80070490  exception MAUI bug
+            builder.ConfigureLifecycleEvents(events =>
+            {
+#if WINDOWS
+                events.AddWindows(windows =>
+                {
+                    windows.OnWindowCreated(nativeWindow =>
+                    {
+                        // Keep custom titlebar on the primary window (Windows[0]),
+                        // but use the standard system titlebar on secondary windows to prevent 0x80070490 on close
+                        if (Application.Current?.Windows.Count > 1)
+                        {
+                            nativeWindow.ExtendsContentIntoTitleBar = false;
+                        }
+                    });
+                });
+#endif
+            });
 
             return builder.Build();
         }

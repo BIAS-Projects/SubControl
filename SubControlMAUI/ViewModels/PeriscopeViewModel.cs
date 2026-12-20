@@ -8,6 +8,7 @@ using SkiaSharp;
 using SubConsole.Models;
 using SubControlMAUI.Messages;
 using SubControlMAUI.Models;
+using SubControlMAUI.Pages;
 using SubControlMAUI.Services;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -30,23 +31,72 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
 
     public ApplicationStateService AppState { get; }
 
+    public volatile bool _isClosing;
+
+    public int _closeRequested;
+
     // -------------------------------------------------------------------------
     // Frame storage
+    //
+    // Frames are rented from ArrayPool and released as soon as they are replaced,
+    // so nothing outside this class may hold a reference to one. The view reads
+    // frames ONLY through UseFrames(), which holds _frameLock for the duration of
+    // the callback. The decoder thread takes the same lock to swap frames, so a
+    // buffer can never be returned to the pool while it is being drawn.
     // -------------------------------------------------------------------------
 
-    private volatile VideoFrame? _currentFrame;
+    private readonly object _frameLock = new();
+    private VideoFrame? _currentFrame;
+    private VideoFrame? _currentFrame2;
     private volatile bool _disposed;
+    private volatile bool _isDualStream;
+    private int _invalidatePending;
 
-    public VideoFrame? CurrentFrame => _currentFrame;
+    public bool IsDualStream => _isDualStream;
 
-    /// <summary>Notify view that a repaint is required.</summary>
+    /// <summary>Notify view that a repaint is required (raised on the UI thread).</summary>
     public event Action? FrameInvalidated;
 
-    private volatile VideoFrame? _currentFrame2;
-    private volatile bool _isDualStream;
+    /// <summary>
+    /// Gives the view access to the current frames. The frames are valid ONLY
+    /// inside the callback — do not store them, and dispose any SKBitmap that
+    /// points at their pixel data before the callback returns.
+    /// The callback is not invoked at all once the ViewModel has been stopped.
+    /// </summary>
+    public void UseFrames(Action<VideoFrame?, VideoFrame?> use)
+    {
+        lock (_frameLock)
+        {
+            if (_disposed) return;
+            use(_currentFrame, _currentFrame2);
+        }
+    }
 
-    public VideoFrame? CurrentFrame2 => _currentFrame2;
-    public bool IsDualStream => _isDualStream;
+    private void ClearFrames()
+    {
+        lock (_frameLock)
+        {
+            _currentFrame?.Release();
+            _currentFrame = null;
+            _currentFrame2?.Release();
+            _currentFrame2 = null;
+        }
+    }
+
+    /// <summary>
+    /// Coalesced repaint request: at most one FrameInvalidated is queued on the
+    /// UI thread at a time, so a fast decoder can't flood the dispatcher.
+    /// </summary>
+    private void RequestRepaint()
+    {
+        if (Interlocked.Exchange(ref _invalidatePending, 1) == 1) return;
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            Interlocked.Exchange(ref _invalidatePending, 0);
+            if (!_disposed) FrameInvalidated?.Invoke();
+        });
+    }
 
     // -------------------------------------------------------------------------
     // FPS
@@ -114,14 +164,8 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
 
         ButtonSize = 20.0;
 
-        _messengerService.Register<TcpIsConnected>(this, (_, msg) =>
-        {
-            if (!msg.Value)
-                MainThread.BeginInvokeOnMainThread(async () =>
-                    await Shell.Current.GoToAsync("//MainPage"));
-        });
-
-        RegisterMessages();
+        // Messenger registration happens in Start() and is undone in Stop(),
+        // so a closed window no longer receives TCP messages.
     }
 
     // -------------------------------------------------------------------------
@@ -142,23 +186,45 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
         });
 
         _messengerService.Register<TcpStatusMessage>(this, (_, msg) =>
-            MainThread.BeginInvokeOnMainThread(() => StatusText = msg.Value));
+        {
+            if (!_isClosing)
+            {
+                SetStatus(msg.Value);
+            }
+        });
 
         _messengerService.Register<TcpErrorMessage>(this, (_, msg) =>
         {
-            _logger?.LogError("TcpErrorMessage: {Message}", msg.Value.Message);
-            MainThread.BeginInvokeOnMainThread(() => StatusText = msg.Value.Message);
+            _logger.LogError("TcpErrorMessage: {Message}", msg.Value.Message);
+            if (!_isClosing)
+            {
+                SetStatus(msg.Value.Message);
+            }
         });
 
         _messengerService.Register<TcpAckTimeoutMessage>(this, (_, msg) =>
-            MainThread.BeginInvokeOnMainThread(
-                () => StatusText = $"No response to: {msg.Command}"));
+        {
+            if (!_isClosing)
+            {
+                SetStatus($"No response to: {msg.Command}");
+            }
+        });
 
         _messengerService.Register<TcpNackMessage>(this, (_, msg) =>
-            MainThread.BeginInvokeOnMainThread(
-                () => StatusText = $"Server rejected '{msg.Command}': {msg.Reason}"));
+        {
+            if (!_isClosing)
+            {
+                SetStatus($"Server rejected '{msg.Command}': {msg.Reason}");
+            }
+        });
 
-
+        _messengerService.Register<TcpIsConnected>(this, (_, msg) =>
+        {
+            if (!msg.Value)
+            {
+                MainThread.BeginInvokeOnMainThread(ClosePeriscopeWindow);
+            }
+        });
     }
 
     // -------------------------------------------------------------------------
@@ -194,7 +260,12 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
 
     public void Start()
     {
-        _disposed = false;
+        _closeRequested = 0;
+        _isClosing = false;
+        lock (_frameLock) _disposed = false;
+
+        // Unsubscribe first so calling Start() twice can't double-subscribe
+        Unsubscribe();
 
         _decoder.FrameReady += OnFrameReady;
         _decoder.StatusChanged += Decoder_StatusChanged;
@@ -203,12 +274,30 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
         _decoder2.FrameReady += OnFrameReady2;
         _decoder2.StatusChanged += Decoder_StatusChanged;
         _decoder2.ErrorOccurred += OnErrorOccurred;
+
+        _messengerService.UnregisterAll(this);
+        RegisterMessages();
     }
 
     public void Stop()
     {
-        _disposed = true;
+        // Any frame arriving from now on is released instead of stored
+        lock (_frameLock) _disposed = true;
+        _isClosing = true;
 
+        Unsubscribe();
+        _messengerService.UnregisterAll(this);
+
+        // Stop the FFmpeg threads (idempotent)
+        _decoder.Stop();
+        _decoder2.Stop();
+
+        // Last, once no more frames can arrive
+        ClearFrames();
+    }
+
+    private void Unsubscribe()
+    {
         _decoder.FrameReady -= OnFrameReady;
         _decoder.StatusChanged -= Decoder_StatusChanged;
         _decoder.ErrorOccurred -= OnErrorOccurred;
@@ -216,22 +305,24 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
         _decoder2.FrameReady -= OnFrameReady2;
         _decoder2.StatusChanged -= Decoder_StatusChanged;
         _decoder2.ErrorOccurred -= OnErrorOccurred;
-
-        Interlocked.Exchange(ref _currentFrame, null)?.Release();
-        Interlocked.Exchange(ref _currentFrame2, null)?.Release();
     }
 
     public void Dispose() => Stop();
 
     // -------------------------------------------------------------------------
-    // Decoder callbacks
+    // Decoder callbacks (called on the decoder threads)
     // -------------------------------------------------------------------------
 
     private void OnFrameReady(VideoFrame newFrame)
     {
-        if (_disposed) { newFrame.Release(); return; }
+        lock (_frameLock)
+        {
+            if (_disposed) { newFrame.Release(); return; }
 
-        Interlocked.Exchange(ref _currentFrame, newFrame)?.Release();
+            // Safe: a painter or snapshot would be holding this same lock
+            _currentFrame?.Release();
+            _currentFrame = newFrame;
+        }
 
         _frameCount++;
         var elapsed = (DateTime.UtcNow - _fpsTimer).TotalSeconds;
@@ -240,24 +331,33 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
             var fps = _frameCount / elapsed;
             _frameCount = 0;
             _fpsTimer = DateTime.UtcNow;
-            MainThread.BeginInvokeOnMainThread(() => Fps = fps);
+            MainThread.BeginInvokeOnMainThread(() => { if (!_disposed) Fps = fps; });
         }
 
-        MainThread.BeginInvokeOnMainThread(() => FrameInvalidated?.Invoke());
+        RequestRepaint();
     }
 
     private void OnFrameReady2(VideoFrame newFrame)
     {
-        if (_disposed) { newFrame.Release(); return; }
+        lock (_frameLock)
+        {
+            if (_disposed) { newFrame.Release(); return; }
 
-        Interlocked.Exchange(ref _currentFrame2, newFrame)?.Release();
-        MainThread.BeginInvokeOnMainThread(() => FrameInvalidated?.Invoke());
+            _currentFrame2?.Release();
+            _currentFrame2 = newFrame;
+        }
+
+        RequestRepaint();
     }
 
     private void Decoder_StatusChanged(string status)
     {
+        if (_disposed) return;
+
         MainThread.BeginInvokeOnMainThread(() =>
         {
+            if (_disposed) return;   // re-check: the window may have closed while queued
+
             StatusText = status;
             IsStreaming = status.StartsWith("●");
             IsBusy = status.StartsWith("Init") || status.StartsWith("Connect");
@@ -266,8 +366,12 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
 
     private void OnErrorOccurred(string error)
     {
+        if (_disposed) return;
+
         MainThread.BeginInvokeOnMainThread(() =>
         {
+            if (_disposed) return;
+
             StatusText = $"Stream Error: {error}";
             IsBusy = false;
             IsStreaming = false;
@@ -281,9 +385,10 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
     [RelayCommand]
     private void DisplayDualVideo()
     {
+        if (_disposed) return;
+
         _isDualStream = true;
-        Interlocked.Exchange(ref _currentFrame, null)?.Release();
-        Interlocked.Exchange(ref _currentFrame2, null)?.Release();
+        ClearFrames();
 
         StatusText = "Connecting dual stream...";
         IsBusy = true;
@@ -295,6 +400,8 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
     [RelayCommand]
     private void DisplayStandardVideo()
     {
+        if (_disposed) return;
+
         _isDualStream = false;
         _decoder2.Stop();
         StartStream(RtspVideoUrl);
@@ -303,6 +410,8 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
     [RelayCommand]
     private void DisplayFLIRVideo()
     {
+        if (_disposed) return;
+
         _isDualStream = false;
         _decoder2.Stop();
         StartStream(RtspFLIRUrl);
@@ -314,12 +423,10 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
         _isDualStream = false;
         _decoder.Stop();
         _decoder2.Stop();
+        ClearFrames();
 
-        Interlocked.Exchange(ref _currentFrame, null)?.Release();
-        Interlocked.Exchange(ref _currentFrame2, null)?.Release();
-
-        MainThread.BeginInvokeOnMainThread(() => Fps = 0);
-        FrameInvalidated?.Invoke();
+        MainThread.BeginInvokeOnMainThread(() => { if (!_disposed) Fps = 0; });
+        RequestRepaint();
         StatusText = "Stopped";
     }
 
@@ -388,6 +495,10 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
 
     // -------------------------------------------------------------------------
     // Commands — snapshot
+    //
+    // The pixels are copied / composited inside UseFrames() (fast, holds the
+    // frame lock), then the slow PNG encode + file write happens outside the
+    // lock so the decoder is never blocked by disk I/O.
     // -------------------------------------------------------------------------
 
     [RelayCommand]
@@ -411,40 +522,45 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
 
     private async Task SaveDualSnapshotAsync()
     {
-        var frame1 = _currentFrame;
-        var frame2 = _currentFrame2;
-        if (frame1 is null && frame2 is null) return;
+        SKImage? image = null;
 
-        try
+        UseFrames((f1, f2) =>
         {
-            string path = Path.Combine(
-                AppState.SnapShotPath,
-                $"snap_dual_{DateTime.Now:yyyyMMdd_HHmmss}.png");
-
-            int w1 = frame1?.Width ?? 0, h1 = frame1?.Height ?? 0;
-            int w2 = frame2?.Width ?? 0, h2 = frame2?.Height ?? 0;
+            int w1 = f1?.Width ?? 0, h1 = f1?.Height ?? 0;
+            int w2 = f2?.Width ?? 0, h2 = f2?.Height ?? 0;
             int totalWidth = w1 + w2;
             int totalHeight = Math.Max(h1, h2);
 
             if (totalWidth <= 0 || totalHeight <= 0) return;
 
-            var compositeInfo = new SKImageInfo(
-                totalWidth, totalHeight, SKColorType.Bgra8888, SKAlphaType.Premul);
-
-            using var surface = SKSurface.Create(compositeInfo);
+            using var surface = SKSurface.Create(
+                new SKImageInfo(totalWidth, totalHeight, SKColorType.Bgra8888, SKAlphaType.Premul));
             var canvas = surface.Canvas;
             canvas.Clear(SKColors.Black);
 
-            if (frame1 is not null)
-                DrawFrameToCanvas(canvas, frame1, new SKRect(0, 0, w1, totalHeight));
+            if (f1 is not null)
+                DrawFrameToCanvas(canvas, f1, new SKRect(0, 0, w1, totalHeight));
 
-            if (frame2 is not null)
-                DrawFrameToCanvas(canvas, frame2, new SKRect(w1, 0, w1 + w2, totalHeight));
+            if (f2 is not null)
+                DrawFrameToCanvas(canvas, f2, new SKRect(w1, 0, w1 + w2, totalHeight));
 
-            using var image = surface.Snapshot();
-            using var png = image.Encode(SKEncodedImageFormat.Png, 95);
-            await using var fs = File.OpenWrite(path);
-            png.SaveTo(fs);
+            image = surface.Snapshot();
+        });
+
+        if (image is null) return;
+
+        try
+        {
+            using (image)
+            {
+                string path = Path.Combine(
+                    AppState.SnapShotPath,
+                    $"snap_dual_{DateTime.Now:yyyyMMdd_HHmmss}.png");
+
+                using var png = image.Encode(SKEncodedImageFormat.Png, 95);
+                await using var fs = File.Create(path);
+                png.SaveTo(fs);
+            }
 
             StatusText = "Dual Snapshot Saved";
         }
@@ -457,31 +573,33 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
 
     private async Task SaveSingleSnapshotAsync()
     {
-        var frame = _currentFrame;
-        if (frame is null) return;
+        SKImage? image = null;
+
+        UseFrames((f, _) =>
+        {
+            if (f is null) return;
+
+            var info = new SKImageInfo(
+                f.Width, f.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+
+            // Copies the pixels, so the image stays valid after the frame is released
+            image = SKImage.FromPixelCopy(
+                info, new ReadOnlySpan<byte>(f.Data, 0, f.DataLength), f.Stride);
+        });
+
+        if (image is null) return;
 
         try
         {
-            string path = Path.Combine(
-                AppState.SnapShotPath,
-                $"snap_{DateTime.Now:yyyyMMdd_HHmmss}.png");
-
-            var info = new SKImageInfo(
-                frame.Width, frame.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
-
-            var gcHandle = GCHandle.Alloc(frame.Data, GCHandleType.Pinned);
-            try
+            using (image)
             {
-                using var bmp = new SKBitmap();
-                bmp.InstallPixels(info, gcHandle.AddrOfPinnedObject(), frame.Stride);
-                using var image = SKImage.FromBitmap(bmp);
+                string path = Path.Combine(
+                    AppState.SnapShotPath,
+                    $"snap_{DateTime.Now:yyyyMMdd_HHmmss}.png");
+
                 using var png = image.Encode(SKEncodedImageFormat.Png, 95);
-                await using var fs = File.OpenWrite(path);
+                await using var fs = File.Create(path);   // Create (not OpenWrite) truncates existing files
                 png.SaveTo(fs);
-            }
-            finally
-            {
-                gcHandle.Free();
             }
 
             StatusText = "Snapshot Saved";
@@ -493,7 +611,8 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
         }
     }
 
-    // Mirrors the letterboxing logic in PeriscopePage.xaml.cs
+    // Mirrors the letterboxing logic in PeriscopePage.xaml.cs.
+    // Must only be called from inside UseFrames().
     private static void DrawFrameToCanvas(SKCanvas canvas, VideoFrame frame, SKRect destRect)
     {
         float scaleX = destRect.Width / frame.Width;
@@ -525,34 +644,65 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
     }
 
     // -------------------------------------------------------------------------
-    // Commands — navigation
-    // -------------------------------------------------------------------------
-
-    [RelayCommand]
-    private async Task GoBack()
-    {
-        StatusText = string.Empty;
-        await Shell.Current.GoToAsync("..");
-    }
-    
-
-    // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------
 
     private void StartStream(string? url)
     {
+        if (_disposed) return;
+
         if (string.IsNullOrWhiteSpace(url))
         {
             StatusText = "Please enter a valid RTSP URL.";
             return;
         }
 
-        Interlocked.Exchange(ref _currentFrame, null)?.Release();
+        ClearFrames();
 
         StatusText = "Connecting...";
         IsBusy = true;
 
         _decoder.Start(url);
+    }
+
+    private void SetStatus(string text)
+    {
+        try
+        {
+            if (MainThread.IsMainThread) StatusText = text;
+            else MainThread.BeginInvokeOnMainThread(() => StatusText = text);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "SetStatus failed");
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Commands — navigation
+    // -------------------------------------------------------------------------
+
+    [RelayCommand]
+    private void ClosePeriscopeWindow()
+    {
+        // Prevent duplicate close calls from TCP disconnects + UI button clicks
+        if (Interlocked.Exchange(ref _closeRequested, 1) == 1)
+            return;
+
+        // Sets _isClosing, detaches handlers, stops the decoders and releases
+        // frames BEFORE the window and canvas are torn down.
+        Stop();
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            var windowToClose = Application.Current?.Windows
+                .FirstOrDefault(w => w.Page is PeriscopePage ||
+                                     (w.Page is NavigationPage nav && nav.CurrentPage is PeriscopePage));
+
+            if (windowToClose is not null)
+            {
+                Application.Current?.CloseWindow(windowToClose);
+            }
+        });
     }
 }

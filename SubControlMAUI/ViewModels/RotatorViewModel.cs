@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using SubConsole.Models;
 using SubControlMAUI.Messages;
 using SubControlMAUI.Models;
+using SubControlMAUI.Pages;
 using SubControlMAUI.Services;
 using System.Diagnostics;
 using Windows.UI.ApplicationSettings;
@@ -21,6 +22,9 @@ public class RotatorGaugeDrawable : IDrawable
     public double ArmAngle { get; set; }
     public int MinValue { get; set; }
     public int MaxValue { get; set; }
+
+
+
 
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
@@ -68,7 +72,7 @@ public partial class RotatorViewModel : BaseViewModel
     private static string ThemePrefix =>
     Application.Current?.RequestedTheme == AppTheme.Dark ? "dark" : "light";
 
- 
+
     public string RotatorBrakeButtonImage =>
         $"{ThemePrefix}_padlock{(IsBrakeEnabled ? "" : "unlock")}.png";
 
@@ -87,6 +91,8 @@ public partial class RotatorViewModel : BaseViewModel
     private readonly TcpSocketService _tcp;
     private readonly IAlertService _alertService;
 
+    public volatile bool _isClosing;
+    public int _closeRequested;
     private int interCommandDelay = 500;
 
     /// <summary>
@@ -136,13 +142,7 @@ public partial class RotatorViewModel : BaseViewModel
         _dispatcher.Owner = nameof(RotatorViewModel);
 
         ArmAngle = 73;
-        //StatusText = string.Empty;
 
-        //MinRotatorValue = Rotator.MinRotatorValue;
-        //MaxRotatorValue = Rotator.MaxRotatorValue;
-        //AdjustValue = Rotator.AdjustValue;
-
-        //RefreshGauge();
         RegisterMessages();
     }
 
@@ -153,38 +153,112 @@ public partial class RotatorViewModel : BaseViewModel
     {
         _messenger.Register<TcpDataReceivedMessage>(this, (_, msg) =>
         {
-            // Let the dispatcher resolve any pending push-confirm first
+            //Let the dispatcher resolve any pending push - confirm first
             _dispatcher.HandleIncoming(
                 msg.Value.Function,
                 msg.Value.Command,
                 msg.Value.Data);
-
-            // Then do RotatorViewModel-specific processing (encoder angle updates etc.)
-            _ = HandleTcpDataAsync(msg);
+            if (!_isClosing)
+            {
+                    //  Then do RotatorViewModel - specific processing(encoder angle updates etc.)
+                    _ = HandleTcpDataAsync(msg);
+            }
         });
 
         _messenger.Register<TcpStatusMessage>(this, (_, msg) =>
-            SetStatus(msg.Value));
+           { 
+               if (!_isClosing)
+               {
+                       SetStatus(msg.Value);
+               }
+           });
 
         _messenger.Register<TcpErrorMessage>(this, (_, msg) =>
         {
             _logger.LogError("TcpErrorMessage: {Message}", msg.Value.Message);
-            SetStatus(msg.Value.Message);
+            if (!_isClosing)
+            {
+                    SetStatus(msg.Value.Message);
+            }
         });
 
         _messenger.Register<TcpAckTimeoutMessage>(this, (_, msg) =>
-            SetStatus($"No response to: {msg.Command}"));
+        {
+            if (!_isClosing)
+            {
+
+                    SetStatus($"No response to: {msg.Command}");
+
+            }
+        });
+
 
         _messenger.Register<TcpNackMessage>(this, (_, msg) =>
-            SetStatus($"Server rejected '{msg.Command}': {msg.Reason}"));
+        {
+            if (!_isClosing)
+            {
+
+                    SetStatus($"Server rejected '{msg.Command}': {msg.Reason}");
+            }
+        });
 
         _messenger.Register<TcpIsConnected>(this, (_, msg) =>
         {
+            //if (!msg.Value)
+            //    MainThread.BeginInvokeOnMainThread(async () =>
+            //        await Shell.Current.GoToAsync("//MainPage"));
+
             if (!msg.Value)
-                MainThread.BeginInvokeOnMainThread(async () =>
-                    await Shell.Current.GoToAsync("//MainPage"));
+            {
+                    MainThread.BeginInvokeOnMainThread(CloseRotatorWindow);
+            }
         });
     }
+
+
+    //public void OnWindowOpening()
+    //{
+    //    _isClosing = false;
+    //    Interlocked.Exchange(ref _closeRequested, 0);
+
+    //    // Ensure no duplicate registrations exist before registering
+    //    _messenger.UnregisterAll(this);
+
+    //    _messenger.Register<TcpDataReceivedMessage>(this, (_, msg) =>
+    //    {
+    //        if (_isClosing) return;
+    //        _dispatcher.HandleIncoming(msg.Value.Function, msg.Value.Command, msg.Value.Data);
+    //        _ = HandleTcpDataAsync(msg);
+    //    });
+
+    //    _messenger.Register<TcpStatusMessage>(this, (_, msg) => SetStatus(msg.Value));
+
+    //    _messenger.Register<TcpErrorMessage>(this, (_, msg) =>
+    //    {
+    //        _logger.LogError("TcpErrorMessage: {Message}", msg.Value.Message);
+    //        SetStatus(msg.Value.Message);
+    //    });
+
+    //    _messenger.Register<TcpAckTimeoutMessage>(this, (_, msg) =>
+    //        SetStatus($"No response to: {msg.Command}"));
+
+    //    _messenger.Register<TcpNackMessage>(this, (_, msg) =>
+    //        SetStatus($"Server rejected '{msg.Command}': {msg.Reason}"));
+
+    //    _messenger.Register<TcpIsConnected>(this, (_, msg) =>
+    //    {
+    //        if (_isClosing || msg.Value) return;
+    //        CloseRotatorWindow();
+    //    });
+    //}
+
+    //public void OnWindowClosing()
+    //{
+    //    _isClosing = true;
+    //    _messenger.UnregisterAll(this);
+    //}
+
+
 
     // ─────────────────────────────────────────────────────────────────────────
     // Observable properties
@@ -336,13 +410,43 @@ public partial class RotatorViewModel : BaseViewModel
             Rotator.GenerateNudgeCommandString(false, ArmAngle),
             data => MatchesCommandCode(data, "MML"));
 
+    //[RelayCommand]
+    //private async Task GoBack()
+    //{
+    //    StatusText = string.Empty;
+    //    await Shell.Current.GoToAsync("..");
+    //}
+
+
+
+
     [RelayCommand]
-    private async Task GoBack()
+    private void CloseRotatorWindow()
     {
-        StatusText = string.Empty;
-        await Shell.Current.GoToAsync("..");
+        _isClosing = true;
+        // Prevent duplicate close calls from TCP disconnects + UI button clicks
+        if (Interlocked.Exchange(ref _closeRequested, 1) == 1)
+            return;
+
+        // Stop processing incoming TCP messages immediately
+        //OnWindowClosing();
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            var windowToClose = Application.Current?.Windows
+                .FirstOrDefault(w => w.Page is RotatorPage ||
+                                     (w.Page is NavigationPage nav && nav.CurrentPage is RotatorPage));
+
+            if (windowToClose is not null)
+            {
+                Application.Current?.CloseWindow(windowToClose);
+            }
+        });
     }
-    
+
+
+
+
 
     // ─────────────────────────────────────────────────────────────────────────
     // Shared command runner
@@ -494,6 +598,8 @@ public partial class RotatorViewModel : BaseViewModel
     // ─────────────────────────────────────────────────────────────────────────
     public void OnAppearing()
     {
+        _closeRequested = 0;
+        _isClosing = false;
         _isPageVisible = true;
         _pollingCts?.Cancel();
         _pollingCts = new CancellationTokenSource();
@@ -503,6 +609,7 @@ public partial class RotatorViewModel : BaseViewModel
 
     public void OnDisappearing()
     {
+        _isClosing = true;
         _isPageVisible = false;
         _pollingCts?.Cancel();
         _pollingCts?.Dispose();
@@ -614,8 +721,15 @@ public partial class RotatorViewModel : BaseViewModel
 
     private void SetStatus(string text)
     {
-        if (MainThread.IsMainThread) StatusText = text;
-        else MainThread.BeginInvokeOnMainThread(() => StatusText = text);
+        try
+        {
+            if (MainThread.IsMainThread) StatusText = text;
+            else MainThread.BeginInvokeOnMainThread(() => StatusText = text);
+        }
+        catch(Exception ex)
+        {
+            string error = ex.Message;
+        }
     }
 
 

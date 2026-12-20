@@ -30,6 +30,9 @@ public partial class MainViewModel : BaseViewModel
     private readonly RotatorViewModel _rotatorViewModel;
     private readonly SshService _sshService;
 
+    private readonly IServiceProvider _serviceProvider;
+ 
+
     /// <summary>
     /// Handles all TCP request/response and push-confirm logic for this ViewModel.
     /// Each ViewModel gets its own instance (registered as Transient in DI) so
@@ -163,9 +166,10 @@ public partial class MainViewModel : BaseViewModel
         ILogger<MainViewModel> loggerService,
         INavigationService navigationService,
         ApplicationStateService applicationStateService,
-             TcpSocketService tcpService,
-             RotatorViewModel rotatorViewModel,
-             SshService sshService)
+        TcpSocketService tcpService,
+        RotatorViewModel rotatorViewModel,
+        SshService sshService,
+        IServiceProvider serviceProvider)
     {
 
 
@@ -228,6 +232,7 @@ public partial class MainViewModel : BaseViewModel
         };
         _rotatorViewModel = rotatorViewModel;
         _sshService = sshService;
+        _serviceProvider = serviceProvider;
     }
 
     // -------------------------------------------------------------------------
@@ -491,158 +496,158 @@ public partial class MainViewModel : BaseViewModel
         //}
     }
 
-    private async Task EnableSystemAsync()
-    {
-        // 1. Camera prerequisites
-        StatusText = "Checking FFmpeg...";
-        if (await _dispatcher.SendAndWaitAsync(CameraFeature, "CHECK FFMPEG", "", _timeout) is null)
-        {
-            StatusText = "Enable failed — FFmpeg not available";
-            return;
-        }
+    //private async Task EnableSystemAsync()
+    //{
+    //    // 1. Camera prerequisites
+    //    StatusText = "Checking FFmpeg...";
+    //    if (await _dispatcher.SendAndWaitAsync(CameraFeature, "CHECK FFMPEG", "", _timeout) is null)
+    //    {
+    //        StatusText = "Enable failed — FFmpeg not available";
+    //        return;
+    //    }
 
-        StatusText = "Checking MediaMTX...";
-        if (await _dispatcher.SendAndWaitAsync(CameraFeature, "CHECK MTX VERSION", "", _timeout) is null)
-        {
-            StatusText = "Enable failed — MediaMTX not available";
-            return;
-        }
+    //    StatusText = "Checking MediaMTX...";
+    //    if (await _dispatcher.SendAndWaitAsync(CameraFeature, "CHECK MTX VERSION", "", _timeout) is null)
+    //    {
+    //        StatusText = "Enable failed — MediaMTX not available";
+    //        return;
+    //    }
 
-        // 2. Open comm ports for all fitted features
-        foreach (var feature in AppState.Features.ToList().Where(f => f.IsFitted && !f.IsCommPortOpen))
-        {
-            StatusText = $"Opening {feature.Name}...";
-            if (await OpenFeatureCommPort(feature.Name))
-            {
-                feature.IsCommPortOpen = true;
-                AppState.UpdateFeature(feature);
-            }
-        }
+    //    // 2. Open comm ports for all fitted features
+    //    foreach (var feature in AppState.Features.ToList().Where(f => f.IsFitted && !f.IsCommPortOpen))
+    //    {
+    //        StatusText = $"Opening {feature.Name}...";
+    //        if (await OpenFeatureCommPort(feature.Name))
+    //        {
+    //            feature.IsCommPortOpen = true;
+    //            AppState.UpdateFeature(feature);
+    //        }
+    //    }
 
-        // 3. Enable video
-        var tomInput = AppState.GetFeatureByName(Feature.TOMInput);
-        if (tomInput?.IsFitted == true && tomInput.IsCommPortOpen && !tomInput.IsEnabled)
-        {
-            StatusText = "Enabling video...";
-            if (await EnableVideo())
-            {
-                AppState.SetVideoEnabled(true);
-                StatusText = "Video enabled";
-            }
-        }
+    //    // 3. Enable video
+    //    var tomInput = AppState.GetFeatureByName(Feature.TOMInput);
+    //    if (tomInput?.IsFitted == true && tomInput.IsCommPortOpen && !tomInput.IsEnabled)
+    //    {
+    //        StatusText = "Enabling video...";
+    //        if (await EnableVideo())
+    //        {
+    //            AppState.SetVideoEnabled(true);
+    //            StatusText = "Video enabled";
+    //        }
+    //    }
 
-        // 4. Enable rotator
-        var rotator = AppState.GetFeatureByName(Feature.RotatorName);
-        if (rotator?.IsFitted == true && rotator.IsCommPortOpen && !rotator.IsEnabled)
-        {
-            StatusText = "Enabling rotator...";
-            rotator.IsEnabled = true;
-            AppState.UpdateFeature(rotator);
-            AppState.SetRotatorEnabled(true);
-            RotatorPreviouslyEnabled = true;
-            StatusText = "Rotator enabled";
-        }
+    //    // 4. Enable rotator
+    //    var rotator = AppState.GetFeatureByName(Feature.RotatorName);
+    //    if (rotator?.IsFitted == true && rotator.IsCommPortOpen && !rotator.IsEnabled)
+    //    {
+    //        StatusText = "Enabling rotator...";
+    //        rotator.IsEnabled = true;
+    //        AppState.UpdateFeature(rotator);
+    //        AppState.SetRotatorEnabled(true);
+    //        RotatorPreviouslyEnabled = true;
+    //        StatusText = "Rotator enabled";
+    //    }
 
-        // 5. Refresh colours
-        tomInput = AppState.GetFeatureByName(Feature.TOMInput);
-        rotator = AppState.GetFeatureByName(Feature.RotatorName);
+    //    // 5. Refresh colours
+    //    tomInput = AppState.GetFeatureByName(Feature.TOMInput);
+    //    rotator = AppState.GetFeatureByName(Feature.RotatorName);
 
-        MainThread.BeginInvokeOnMainThread(() =>
-        {
-            VideoStatusColor = tomInput switch
-            {
-                { IsEnabled: true } => _statusColours[Status.Enabled],
-                { IsCommPortOpen: true } => _statusColours[Status.Disabled],
-                { IsFitted: true } => _statusColours[Status.CommClosed],
-                _ => _statusColours[Status.Unknown]
-            };
+    //    MainThread.BeginInvokeOnMainThread(() =>
+    //    {
+    //        VideoStatusColor = tomInput switch
+    //        {
+    //            { IsEnabled: true } => _statusColours[Status.Enabled],
+    //            { IsCommPortOpen: true } => _statusColours[Status.Disabled],
+    //            { IsFitted: true } => _statusColours[Status.CommClosed],
+    //            _ => _statusColours[Status.Unknown]
+    //        };
 
-            RotatorStatusColor = rotator switch
-            {
-                { IsEnabled: true } => _statusColours[Status.Enabled],
-                { IsCommPortOpen: true } => _statusColours[Status.Disabled],
-                { IsFitted: true } => _statusColours[Status.CommClosed],
-                _ => _statusColours[Status.Unknown]
-            };
+    //        RotatorStatusColor = rotator switch
+    //        {
+    //            { IsEnabled: true } => _statusColours[Status.Enabled],
+    //            { IsCommPortOpen: true } => _statusColours[Status.Disabled],
+    //            { IsFitted: true } => _statusColours[Status.CommClosed],
+    //            _ => _statusColours[Status.Unknown]
+    //        };
 
-            SliderStatusColor = rotator switch
-            {
-                { IsEnabled: true } => _statusColours[Status.Enabled],
-                { IsCommPortOpen: true } => _statusColours[Status.Disabled],
-                { IsFitted: true } => _statusColours[Status.CommClosed],
-                _ => _statusColours[Status.Unknown]
-            };
+    //        SliderStatusColor = rotator switch
+    //        {
+    //            { IsEnabled: true } => _statusColours[Status.Enabled],
+    //            { IsCommPortOpen: true } => _statusColours[Status.Disabled],
+    //            { IsFitted: true } => _statusColours[Status.CommClosed],
+    //            _ => _statusColours[Status.Unknown]
+    //        };
 
-            OnPropertyChanged(nameof(CanEnableVideo));
-            OnPropertyChanged(nameof(CanEnableRotator));
-            OnPropertyChanged(nameof(CanEnableSlider));
-        });
+    //        OnPropertyChanged(nameof(CanEnableVideo));
+    //        OnPropertyChanged(nameof(CanEnableRotator));
+    //        OnPropertyChanged(nameof(CanEnableSlider));
+    //    });
 
-        IsSystemEnabled = true;
-        StatusText = "System enabled";
-    }
+    //    IsSystemEnabled = true;
+    //    StatusText = "System enabled";
+    //}
 
-    private async Task DisableSystemAsync()
-    {
-        var tomInput = AppState.GetFeatureByName(Feature.TOMInput);
-        if (tomInput?.IsEnabled == true)
-        {
-            StatusText = "Disabling video...";
-            await DisableVideo();               // best-effort
-            AppState.SetVideoEnabled(false);
-        }
+    //private async Task DisableSystemAsync()
+    //{
+    //    var tomInput = AppState.GetFeatureByName(Feature.TOMInput);
+    //    if (tomInput?.IsEnabled == true)
+    //    {
+    //        StatusText = "Disabling video...";
+    //        await DisableVideo();               // best-effort
+    //        AppState.SetVideoEnabled(false);
+    //    }
 
-        var rotator = AppState.GetFeatureByName(Feature.RotatorName);
-        if (rotator?.IsEnabled == true)
-        {
-            rotator.IsEnabled = false;
-            AppState.UpdateFeature(rotator);
-            AppState.SetRotatorEnabled(false);
-            RotatorPreviouslyEnabled = false;
-        }
+    //    var rotator = AppState.GetFeatureByName(Feature.RotatorName);
+    //    if (rotator?.IsEnabled == true)
+    //    {
+    //        rotator.IsEnabled = false;
+    //        AppState.UpdateFeature(rotator);
+    //        AppState.SetRotatorEnabled(false);
+    //        RotatorPreviouslyEnabled = false;
+    //    }
 
-        foreach (var feature in AppState.Features.ToList().Where(f => f.IsCommPortOpen))
-        {
-            StatusText = $"Closing {feature.Name}...";
-            if (await CloseFeatureCommPort(feature.Name))
-            {
-                feature.IsCommPortOpen = false;
-                feature.IsEnabled = false;
-                AppState.UpdateFeature(feature);
-            }
-        }
+    //    foreach (var feature in AppState.Features.ToList().Where(f => f.IsCommPortOpen))
+    //    {
+    //        StatusText = $"Closing {feature.Name}...";
+    //        if (await CloseFeatureCommPort(feature.Name))
+    //        {
+    //            feature.IsCommPortOpen = false;
+    //            feature.IsEnabled = false;
+    //            AppState.UpdateFeature(feature);
+    //        }
+    //    }
 
-        tomInput = AppState.GetFeatureByName(Feature.TOMInput);
-        rotator = AppState.GetFeatureByName(Feature.RotatorName);
+    //    tomInput = AppState.GetFeatureByName(Feature.TOMInput);
+    //    rotator = AppState.GetFeatureByName(Feature.RotatorName);
 
-        MainThread.BeginInvokeOnMainThread(() =>
-        {
-            VideoStatusColor = tomInput switch
-            {
-                null or { IsFitted: false } => _statusColours[Status.Unknown],
-                _ => _statusColours[Status.CommClosed]
-            };
+    //    MainThread.BeginInvokeOnMainThread(() =>
+    //    {
+    //        VideoStatusColor = tomInput switch
+    //        {
+    //            null or { IsFitted: false } => _statusColours[Status.Unknown],
+    //            _ => _statusColours[Status.CommClosed]
+    //        };
 
-            RotatorStatusColor = rotator switch
-            {
-                null or { IsFitted: false } => _statusColours[Status.Unknown],
-                _ => _statusColours[Status.CommClosed]
-            };
+    //        RotatorStatusColor = rotator switch
+    //        {
+    //            null or { IsFitted: false } => _statusColours[Status.Unknown],
+    //            _ => _statusColours[Status.CommClosed]
+    //        };
 
-            SliderStatusColor = rotator switch
-            {
-                null or { IsFitted: false } => _statusColours[Status.Unknown],
-                _ => _statusColours[Status.CommClosed]
-            };
+    //        SliderStatusColor = rotator switch
+    //        {
+    //            null or { IsFitted: false } => _statusColours[Status.Unknown],
+    //            _ => _statusColours[Status.CommClosed]
+    //        };
 
-            OnPropertyChanged(nameof(CanEnableVideo));
-            OnPropertyChanged(nameof(CanEnableRotator));
-            OnPropertyChanged(nameof(CanEnableSlider));
-        });
+    //        OnPropertyChanged(nameof(CanEnableVideo));
+    //        OnPropertyChanged(nameof(CanEnableRotator));
+    //        OnPropertyChanged(nameof(CanEnableSlider));
+    //    });
 
-        IsSystemEnabled = false;
-        StatusText = "System disabled";
-    }
+    //    IsSystemEnabled = false;
+    //    StatusText = "System disabled";
+    //}
 
     // -------------------------------------------------------------------------
     // ToggleVideoEnable
@@ -972,7 +977,30 @@ public partial class MainViewModel : BaseViewModel
             }
 
             StatusText = string.Empty;
-            await Shell.Current.GoToAsync(nameof(PeriscopePage));
+            //  await Shell.Current.GoToAsync(nameof(PeriscopePage));
+
+            // 1. Check if a window hosting RotatorPage is already open
+            var existingWindow = Application.Current?.Windows
+                .FirstOrDefault(w => w.Page is PeriscopePage ||
+                                     (w.Page is NavigationPage nav && nav.CurrentPage is PeriscopePage));
+
+            // 2. If it exists, bring it to the front and exit
+            if (existingWindow is not null)
+            {
+                Application.Current?.ActivateWindow(existingWindow);
+                return;
+            }
+
+            // 3. Otherwise, create and open a new window
+            var periscopePage = _serviceProvider.GetRequiredService<PeriscopePage>();
+            var periscopeWindow = new Window(periscopePage)
+            {
+                //    Title = "Rotator Settings",
+                Width = 1450,
+                Height = 750
+            };
+
+            Application.Current?.OpenWindow(periscopeWindow);
         }
         finally
         {
@@ -996,12 +1024,46 @@ public partial class MainViewModel : BaseViewModel
         }
     }
 
+    //[RelayCommand]
+    //private async Task Rotator()
+    //{
+    //    _rotatorViewModel.UpdateRotatorSettings();
+    //    await Shell.Current.GoToAsync(nameof(RotatorPage));
+    //}
+
     [RelayCommand]
-    private async Task Rotator()
+    private void Rotator()
     {
         _rotatorViewModel.UpdateRotatorSettings();
-        await Shell.Current.GoToAsync(nameof(RotatorPage));
+
+        // 1. Check if a window hosting RotatorPage is already open
+        var existingWindow = Application.Current?.Windows
+            .FirstOrDefault(w => w.Page is RotatorPage ||
+                                 (w.Page is NavigationPage nav && nav.CurrentPage is RotatorPage));
+
+        // 2. If it exists, bring it to the front and exit
+        if (existingWindow is not null)
+        {
+            Application.Current?.ActivateWindow(existingWindow);
+            return;
+        }
+
+        // 3. Otherwise, create and open a new window
+        var rotatorPage = _serviceProvider.GetRequiredService<RotatorPage>();
+        var rotatorWindow = new Window(rotatorPage)
+        {
+            Width = 1450,
+            Height = 750
+        };
+
+        //rotatorWindow.Destroying += (_, _) => _rotatorViewModel.OnWindowClosing();
+        //_rotatorViewModel.OnWindowOpening();
+
+        Application.Current?.OpenWindow(rotatorWindow);
     }
+
+
+
 
 
     [RelayCommand]

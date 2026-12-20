@@ -23,7 +23,7 @@
                         FontSize="18"
                         HorizontalOptions="Start"
                         VerticalOptions="Center"
-                        Command="{Binding GoBackCommand}" />
+                        Command="{Binding ClosePeriscopeWindowCommand}" />
 
             <Label Grid.Column="0"
                        Text="{Binding Title}"

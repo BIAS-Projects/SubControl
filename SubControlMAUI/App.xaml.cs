@@ -11,6 +11,8 @@ public partial class App : Application
     {
         InitializeComponent();
         _appShell = appShell;
+
+
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
@@ -24,6 +26,23 @@ public partial class App : Application
                 ThemeChanged?.Invoke();
             };
         }
+
+        window.Destroying += (sender, args) =>
+        {
+            // Take a snapshot (.ToList()) because closing windows modifies the Windows collection
+            var childWindows = Application.Current?.Windows
+                .Where(w => w != window)
+                .ToList();
+
+            if (childWindows is not null)
+            {
+                foreach (var childWindow in childWindows)
+                {
+                    Application.Current?.CloseWindow(childWindow);
+                }
+            }
+        };
+
 
         return window;
     }
