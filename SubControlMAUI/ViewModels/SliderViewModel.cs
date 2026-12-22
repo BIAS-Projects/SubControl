@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using SubConsole.Models;
 using SubControlMAUI.Messages;
 using SubControlMAUI.Models;
+using SubControlMAUI.Pages;
 using SubControlMAUI.Services;
 using System.Diagnostics;
 using Windows.UI.ApplicationSettings;
@@ -39,6 +40,8 @@ public partial class SliderViewModel : BaseViewModel
 
     private int interCommandDelay = 500;
 
+    public volatile bool _isClosing;
+    public int _closeRequested;
     private readonly TimeSpan _commandTimeout = TimeSpan.FromSeconds(10);
 
     /// <summary>
@@ -81,43 +84,72 @@ public partial class SliderViewModel : BaseViewModel
          RegisterMessages();
     }
 
-     //─────────────────────────────────────────────────────────────────────────
-     //Message registration
-     //─────────────────────────────────────────────────────────────────────────
+    //─────────────────────────────────────────────────────────────────────────
+    //Message registration
+    //─────────────────────────────────────────────────────────────────────────
     private void RegisterMessages()
     {
         _messenger.Register<TcpDataReceivedMessage>(this, (_, msg) =>
         {
-            // Let the dispatcher resolve any pending push-confirm first
+            //Let the dispatcher resolve any pending push - confirm first
             _dispatcher.HandleIncoming(
                 msg.Value.Function,
                 msg.Value.Command,
                 msg.Value.Data);
-
-            // Then do SliderViewModel-specific processing
-            _ = HandleTcpDataAsync(msg);
+            if (!_isClosing)
+            {
+                //  Then do RotatorViewModel - specific processing(encoder angle updates etc.)
+                _ = HandleTcpDataAsync(msg);
+            }
         });
 
         _messenger.Register<TcpStatusMessage>(this, (_, msg) =>
-            SetStatus(msg.Value));
+        {
+            if (!_isClosing)
+            {
+                SetStatus(msg.Value);
+            }
+        });
 
         _messenger.Register<TcpErrorMessage>(this, (_, msg) =>
         {
             _logger.LogError("TcpErrorMessage: {Message}", msg.Value.Message);
-            SetStatus(msg.Value.Message);
+            if (!_isClosing)
+            {
+                SetStatus(msg.Value.Message);
+            }
         });
 
         _messenger.Register<TcpAckTimeoutMessage>(this, (_, msg) =>
-            SetStatus($"No response to: {msg.Command}"));
+        {
+            if (!_isClosing)
+            {
+
+                SetStatus($"No response to: {msg.Command}");
+
+            }
+        });
+
 
         _messenger.Register<TcpNackMessage>(this, (_, msg) =>
-            SetStatus($"Server rejected '{msg.Command}': {msg.Reason}"));
+        {
+            if (!_isClosing)
+            {
+
+                SetStatus($"Server rejected '{msg.Command}': {msg.Reason}");
+            }
+        });
 
         _messenger.Register<TcpIsConnected>(this, (_, msg) =>
         {
+            //if (!msg.Value)
+            //    MainThread.BeginInvokeOnMainThread(async () =>
+            //        await Shell.Current.GoToAsync("//MainPage"));
+
             if (!msg.Value)
-                MainThread.BeginInvokeOnMainThread(async () =>
-                    await Shell.Current.GoToAsync("//MainPage"));
+            {
+                MainThread.BeginInvokeOnMainThread(CloseSliderWindow);
+            }
         });
     }
 
@@ -137,8 +169,15 @@ public partial class SliderViewModel : BaseViewModel
 
     private void SetStatus(string text)
     {
-        if (MainThread.IsMainThread) StatusText = text;
-        else MainThread.BeginInvokeOnMainThread(() => StatusText = text);
+        try
+        {
+            if (MainThread.IsMainThread) StatusText = text;
+            else MainThread.BeginInvokeOnMainThread(() => StatusText = text);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Exception updating Status");
+        }
     }
 
 
@@ -174,20 +213,25 @@ public partial class SliderViewModel : BaseViewModel
 
     public void OnAppearing()
     {
-
+        _closeRequested = 0;
+        _isClosing = false;
     }
 
     public void OnDisappearing()
     {
-
+        _isClosing = true;
     }
 
-    [RelayCommand]
-    private async Task GoBack()
-    {
-        StatusText = string.Empty;
-        await Shell.Current.GoToAsync("..");
-    }
+    //[RelayCommand]
+    //private async Task GoBack()
+    //{
+    //    StatusText = string.Empty;
+    //    await Shell.Current.GoToAsync("..");
+    //}
+
+
+
+
 
     [RelayCommand]
     private async Task SendSliderMessage()
@@ -207,6 +251,30 @@ public partial class SliderViewModel : BaseViewModel
             return;
         }
         SliderReceivedMessage = espResponse;
+    }
+
+    [RelayCommand]
+    private void CloseSliderWindow()
+    {
+        _isClosing = true;
+        // Prevent duplicate close calls from TCP disconnects + UI button clicks
+        if (Interlocked.Exchange(ref _closeRequested, 1) == 1)
+            return;
+
+        // Stop processing incoming TCP messages immediately
+        //OnWindowClosing();
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            var windowToClose = Application.Current?.Windows
+                .FirstOrDefault(w => w.Page is SliderPage ||
+                                     (w.Page is NavigationPage nav && nav.CurrentPage is SliderPage));
+
+            if (windowToClose is not null)
+            {
+                Application.Current?.CloseWindow(windowToClose);
+            }
+        });
     }
 
 }

@@ -728,7 +728,7 @@ public partial class RotatorViewModel : BaseViewModel
         }
         catch(Exception ex)
         {
-            string error = ex.Message;
+            _logger.LogError(ex, "Exception updating Status");
         }
     }
 

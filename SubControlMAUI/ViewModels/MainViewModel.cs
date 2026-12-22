@@ -56,6 +56,9 @@ public partial class MainViewModel : BaseViewModel
 
     private readonly TimeSpan _timeout = TimeSpan.FromSeconds(10);
 
+    private const int MtxRtspPort = 8554;
+    private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(5);
+
     // -------------------------------------------------------------------------
     // Observable properties
     // -------------------------------------------------------------------------
@@ -79,10 +82,14 @@ public partial class MainViewModel : BaseViewModel
 
     public bool IsSliderEnabled => AppState.IsSliderEnabled;
 
+    public bool IsClawEnabled => AppState.IsClawEnabled;
+
     // Tracks whether the rotator was previously enabled so the toggle state
     // machine knows which direction to step through next.
     public bool RotatorPreviouslyEnabled { get; private set; }
     public bool SliderPreviouslyEnabled { get; private set; }
+
+    public bool ClawPreviouslyEnabled { get; private set; }
 
     public bool CanEnableVideo =>
         AppState.IsConnected &&
@@ -94,6 +101,13 @@ public partial class MainViewModel : BaseViewModel
     public bool CanEnableSlider =>
     AppState.IsConnected &&
     AppState.GetFeatureByName(Feature.SliderName)?.IsFitted == true;
+
+    public bool CanEnableClaw =>
+    AppState.IsConnected &&
+    AppState.GetFeatureByName(Feature.ClawName)?.IsFitted == true;
+
+
+
 
 
     [ObservableProperty]
@@ -113,6 +127,9 @@ public partial class MainViewModel : BaseViewModel
 
     [ObservableProperty]
     public partial Color SliderStatusColor { get; set; }
+
+    [ObservableProperty]
+    public partial Color ClawStatusColor { get; set; }
 
     [ObservableProperty]
     public partial Color RotatorStatusColor { get; set; }
@@ -150,6 +167,8 @@ public partial class MainViewModel : BaseViewModel
     public string SliderEnableButtonImage =>
     $"{ThemePrefix}_{(IsSliderEnabled ? "on" : "off")}_button.png";
 
+    public string ClawEnableButtonImage =>
+    $"{ThemePrefix}_{(IsClawEnabled ? "on" : "off")}_button.png";
 
     public string SystemToggleButtonImage =>
         $"{ThemePrefix}_{(IsSystemEnabled ? "on" : "off")}_button.png";
@@ -187,6 +206,7 @@ public partial class MainViewModel : BaseViewModel
         VideoStatusColor = _statusColours[Status.Unknown];
         RotatorStatusColor = _statusColours[Status.Unknown];
         SliderStatusColor = _statusColours[Status.Unknown];
+        ClawStatusColor = _statusColours[Status.Unknown];
 
         RegisterMessages();
 
@@ -203,6 +223,7 @@ public partial class MainViewModel : BaseViewModel
                 OnPropertyChanged(nameof(CanEnableVideo));
                 OnPropertyChanged(nameof(CanEnableRotator));
                 OnPropertyChanged(nameof(CanEnableSlider));
+                OnPropertyChanged(nameof(CanEnableClaw));
                 IsConnected = AppState.IsConnected;
             }
             if (e.PropertyName == nameof(AppState.IsVideoEnabled))
@@ -221,6 +242,11 @@ public partial class MainViewModel : BaseViewModel
                 OnPropertyChanged(nameof(IsSliderEnabled));
                 OnPropertyChanged(nameof(SliderEnableButtonImage));
             }
+            if (e.PropertyName == nameof(AppState.IsClawEnabled))
+            {
+                OnPropertyChanged(nameof(IsClawEnabled));
+                OnPropertyChanged(nameof(ClawEnableButtonImage));
+            }
         };
 
         App.ThemeChanged += () =>
@@ -228,6 +254,7 @@ public partial class MainViewModel : BaseViewModel
             OnPropertyChanged(nameof(RotatorEnableButtonImage));
             OnPropertyChanged(nameof(VideoEnableButtonImage));
             OnPropertyChanged(nameof(SliderEnableButtonImage));
+            OnPropertyChanged(nameof(ClawEnableButtonImage));
             OnPropertyChanged(nameof(SystemToggleButtonImage));
         };
         _rotatorViewModel = rotatorViewModel;
@@ -279,13 +306,29 @@ public partial class MainViewModel : BaseViewModel
                     AppState.SetVideoEnabled(false);
                     AppState.SetRotatorEnabled(false);
                     AppState.SetSliderEnabled(false);
+                    AppState.SetClawEnabled(false);
 
-                    VideoStatusColor = _statusColours[Status.CommClosed];
-                    RotatorStatusColor = _statusColours[Status.CommClosed];
-                    SliderStatusColor = _statusColours[Status.CommClosed];
+                    if (AppState.IsVideoEnabled)
+                    {
+                        VideoStatusColor = _statusColours[Status.CommClosed];
+                    }
+                    if (AppState.IsRotatorEnabled)
+                    {
+                        RotatorStatusColor = _statusColours[Status.CommClosed];
+                    }
+                    if (AppState.IsSliderEnabled)
+                    {
+                        SliderStatusColor = _statusColours[Status.CommClosed];
+                    }
+                    if (AppState.IsClawEnabled)
+                    {
+                        ClawStatusColor = _statusColours[Status.CommClosed];
+                    }
                 }
             });
         });
+
+        _messengerService.Register<FeatureUpdateMessage>(this, (_, _) => RefreshFeatureState());
 
     }
 
@@ -299,9 +342,29 @@ public partial class MainViewModel : BaseViewModel
         IsBusy = true;
         try
         {
+            string host = _sqliteService.Config.IPAddress;
+            int port = int.Parse(_sqliteService.Config.Port);
+
+            //StatusText = $"Pinging {host}...";
+            //var (reachable, detail) = await NetworkChecks.PingAsync(host, TimeSpan.FromSeconds(2));
+            //if (!reachable)
+            //{
+            //    StatusText = $"Server {host} not reachable ({detail})";
+            //    return;
+            //}
+
+            StatusText = $"Testing Connection to {host} : {port}...";
+
+            var (reachable, detail) = await NetworkChecks.TcpConnectAsync(host, port, TimeSpan.FromSeconds(2));
+            if (!reachable)
+            {
+                StatusText = $"{host} : {port} not reachable ({detail})";
+                return;
+            }
+
             await _tcpService.StartAsync(
-                _sqliteService.Config.IPAddress,
-                int.Parse(_sqliteService.Config.Port));
+                host,
+                port);
 
             if (!AppState.IsConnected)
             {
@@ -309,10 +372,10 @@ public partial class MainViewModel : BaseViewModel
                 return;
             }
 
-            StatusText = "Querying server version...";
+            StatusText = "Querying system version...";
             await QueryServerVersionAsync();
 
-            StatusText = "Querying device capabilities...";
+            StatusText = "Querying system features...";
             var serialFunctions = await QuerySerialRegisteredAsync();
 
             foreach (var feature in AppState.Features.ToList())
@@ -326,6 +389,7 @@ public partial class MainViewModel : BaseViewModel
             var tomInput = AppState.GetFeatureByName(Feature.TOMInput);
             var rotator = AppState.GetFeatureByName(Feature.RotatorName);
             var slider = AppState.GetFeatureByName(Feature.SliderName);
+            var claw = AppState.GetFeatureByName(Feature.ClawName);
 
             MainThread.BeginInvokeOnMainThread(() =>
             {
@@ -350,9 +414,17 @@ public partial class MainViewModel : BaseViewModel
                     _ => _statusColours[Status.CommClosed]
                 };
 
+                ClawStatusColor = claw switch
+                {
+                    null or { IsFitted: false } => _statusColours[Status.Unknown],
+                    { IsCommPortOpen: true } => _statusColours[Status.CommOpen],
+                    _ => _statusColours[Status.CommClosed]
+                };
+
                 OnPropertyChanged(nameof(CanEnableVideo));
                 OnPropertyChanged(nameof(CanEnableRotator));
                 OnPropertyChanged(nameof(CanEnableSlider));
+                OnPropertyChanged(nameof(CanEnableClaw));
             });
 
             StatusText = "Connected";
@@ -373,42 +445,24 @@ public partial class MainViewModel : BaseViewModel
         IsBusy = true;
         try
         {
+            // Power down video first (best-effort) while the connection is still up
             var tomInput = AppState.GetFeatureByName(Feature.TOMInput);
             if (tomInput?.IsFitted == true && tomInput.IsEnabled)
             {
                 StatusText = "Disabling video...";
-                await DisableVideo();           // best-effort; proceed regardless
-                AppState.SetVideoEnabled(false);
+                await DisableVideo();
             }
 
-            var rotator = AppState.GetFeatureByName(Feature.RotatorName);
-            if (rotator?.IsFitted == true && rotator.IsEnabled)
-            {
-                rotator.IsEnabled = false;
-                AppState.UpdateFeature(rotator);
-                AppState.SetRotatorEnabled(false);
-                RotatorPreviouslyEnabled = false;
-            }
-
-            var slider = AppState.GetFeatureByName(Feature.SliderName);
-            if (slider?.IsFitted == true && slider.IsEnabled)
-            {
-                slider.IsEnabled = false;
-                AppState.UpdateFeature(slider);
-
-            }
-
+            // Close every open comm port on the server
             foreach (var feature in AppState.Features.ToList().Where(f => f.IsCommPortOpen))
             {
                 StatusText = $"Closing {feature.Name}...";
                 await CloseFeatureCommPort(feature.Name);
-                feature.IsCommPortOpen = false;
-                feature.IsEnabled = false;
-                AppState.UpdateFeature(feature);
             }
 
             await _tcpService.StopAsync();
 
+            // Reset all client-side state
             foreach (var feature in AppState.Features.ToList())
             {
                 feature.IsCommPortOpen = false;
@@ -417,27 +471,22 @@ public partial class MainViewModel : BaseViewModel
                 AppState.UpdateFeature(feature);
             }
 
+            AppState.SetVideoEnabled(false);
+            AppState.SetVideoCommPortOpen(false);
+            AppState.SetRotatorEnabled(false);
+            AppState.SetSliderEnabled(false);
+            AppState.SetClawEnabled(false);
+
             IsSystemEnabled = false;
-            RotatorPreviouslyEnabled = false;
-
-            MainThread.BeginInvokeOnMainThread(() =>
-            {
-                VideoStatusColor = _statusColours[Status.Unknown];
-                RotatorStatusColor = _statusColours[Status.Unknown];
-                SliderStatusColor = _statusColours[Status.Unknown];
-                OnPropertyChanged(nameof(CanEnableVideo));
-                OnPropertyChanged(nameof(CanEnableRotator));
-                OnPropertyChanged(nameof(CanEnableSlider));
-            });
-
             StatusText = "Disconnected";
         }
         finally
         {
+            // Resets PreviouslyEnabled flags, status colours, CanEnableXxx and button images
+            RefreshFeatureState();
             IsBusy = false;
         }
     }
-
     // -------------------------------------------------------------------------
     // ToggleSystem
     // -------------------------------------------------------------------------
@@ -445,7 +494,6 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand]
     private async Task ToggleSystem()
     {
-
         if (AppState.IsNotConnected) return;
 
         IsBusy = true;
@@ -462,6 +510,12 @@ public partial class MainViewModel : BaseViewModel
             if (_sshService.IsConnected)
             {
                 await _sshService.ShutdownAsync(_sqliteService.Config.PiPassword);
+
+                // The Pi is going down, so drop the TCP link and reset the UI
+                // without trying to close ports on the server.
+                await _tcpService.StopAsync();
+                ResetClientState();
+
                 StatusText = "Shutdown command sent.";
             }
             else
@@ -478,22 +532,6 @@ public partial class MainViewModel : BaseViewModel
         {
             IsBusy = false;
         }
-
-
-        //if (AppState.IsNotConnected) return;
-
-        //IsBusy = true;
-        //try
-        //{
-        //    if (!IsSystemEnabled)
-        //        await EnableSystemAsync();
-        //    else
-        //        await DisableSystemAsync();
-        //}
-        //finally
-        //{
-        //    IsBusy = false;
-        //}
     }
 
     //private async Task EnableSystemAsync()
@@ -929,6 +967,80 @@ public partial class MainViewModel : BaseViewModel
         }
     }
 
+    [RelayCommand]
+    private async Task ToggleClawEnable()
+    {
+        var feature = AppState.GetFeatureByName(Feature.ClawName);
+        if (feature is null || !feature.IsFitted) return;
+
+        IsBusy = true;
+        try
+        {
+            if (!feature.IsCommPortOpen)
+            {
+                // CommClosed → CommOpen
+                if (await OpenFeatureCommPort(Feature.ClawName))
+                {
+                    feature.IsCommPortOpen = true;
+                    AppState.UpdateFeature(feature);
+                    MainThread.BeginInvokeOnMainThread(() =>
+                        ClawStatusColor = _statusColours[Status.CommOpen]);
+                    StatusText = $"{Feature.ClawName} comm port opened";
+                }
+                else
+                {
+                    MainThread.BeginInvokeOnMainThread(() =>
+                        ClawStatusColor = _statusColours[Status.CommClosed]);
+                }
+            }
+            else if (feature.IsCommPortOpen && !feature.IsEnabled && !ClawPreviouslyEnabled)
+            {
+                // CommOpen → Enabled
+                if (await EnableClaw())
+                {
+                    feature.IsEnabled = true;
+                    AppState.UpdateFeature(feature);
+                    AppState.SetClawEnabled(true);
+                    ClawPreviouslyEnabled = true;
+                    MainThread.BeginInvokeOnMainThread(() =>
+                        ClawStatusColor = _statusColours[Status.Enabled]);
+                    StatusText = $"{Feature.ClawName} enabled";
+                }
+            }
+            else if (feature.IsEnabled && ClawPreviouslyEnabled)
+            {
+                // Enabled → Disabled
+                feature.IsEnabled = false;
+                AppState.UpdateFeature(feature);
+                AppState.SetClawEnabled(false);
+                MainThread.BeginInvokeOnMainThread(() =>
+                    ClawStatusColor = _statusColours[Status.Disabled]);
+                StatusText = $"{Feature.ClawName} disabled";
+            }
+            else
+            {
+                // Disabled → CommClosed
+                if (await CloseFeatureCommPort(Feature.ClawName))
+                {
+                    feature.IsEnabled = false;
+                    feature.IsCommPortOpen = false;
+                    ClawPreviouslyEnabled = false;
+                    AppState.UpdateFeature(feature);
+                    MainThread.BeginInvokeOnMainThread(() =>
+                        ClawStatusColor = _statusColours[Status.CommClosed]);
+                    StatusText = $"{Feature.ClawName} comm port closed";
+                }
+            }
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+
+
+
     // -------------------------------------------------------------------------
     // Navigation commands
     // -------------------------------------------------------------------------
@@ -938,64 +1050,36 @@ public partial class MainViewModel : BaseViewModel
     {
         if (AppState.IsNotConnected) return;
 
+        // Already open? Bring it to the front before doing any network work
+        var existingWindow = Application.Current?.Windows
+            .FirstOrDefault(w => w.Page is PeriscopePage ||
+                                 (w.Page is NavigationPage nav && nav.CurrentPage is PeriscopePage));
+
+        if (existingWindow is not null)
+        {
+            Application.Current?.ActivateWindow(existingWindow);
+            return;
+        }
+
         IsBusy = true;
         try
         {
+            // Streams were set up in EnableVideo, but can drop afterwards
+            // (camera unplugged, MediaMTX restarted). This is one quick round-trip.
             StatusText = "Checking video streams...";
-            var result = await _dispatcher.SendAndWaitAsync(CameraFeature, "CHECK MTX STREAMS", "", _timeout);
+            var (usb, flir) = await ProbeStreamsAsync();
 
-            if (!IsSuccessResponse(result))
+            if (!usb.IsPresent || !flir.IsPresent)
             {
-                StatusText = "Streams not ready — attempting to start...";
-                var discoverJson = JsonSerializer.Serialize(new CameraDiscoverRequest { AutoAdd = true });
-
-                var discoverResult = await _dispatcher.SendAndWaitAsync(CameraFeature, "DISCOVER", discoverJson, _timeout);
-                if (discoverResult is null)
-                {
-                    StatusText = "Failed to start video streams";
-                    return;
-                }
-
-                StatusText = "Verifying streams...";
-                var verifyResult = await _dispatcher.SendAndWaitAsync(CameraFeature, "CHECK MTX STREAMS", "", _timeout);
-                if (!IsSuccessResponse(verifyResult))
-                {
-                    StatusText = "Video streams failed to start";
-                    return;
-                }
-            }
-
-            StatusText = "Video streams ready";
-            StatusText = "Opening FLIR control port...";
-            if (!AppState.SysemTesting)
-            {
-                if (await _dispatcher.SendAndWaitAsync(SerialFeature, "OPEN", "TOM FLIR", _timeout) is null)
-                {
-                    StatusText = "FLIR control port open failed";
-                    return;
-                }
-            }
-
-            StatusText = string.Empty;
-            //  await Shell.Current.GoToAsync(nameof(PeriscopePage));
-
-            // 1. Check if a window hosting RotatorPage is already open
-            var existingWindow = Application.Current?.Windows
-                .FirstOrDefault(w => w.Page is PeriscopePage ||
-                                     (w.Page is NavigationPage nav && nav.CurrentPage is PeriscopePage));
-
-            // 2. If it exists, bring it to the front and exit
-            if (existingWindow is not null)
-            {
-                Application.Current?.ActivateWindow(existingWindow);
+                StatusText = $"Video streams unavailable (USB: {usb.Detail}, FLIR: {flir.Detail})";
                 return;
             }
 
-            // 3. Otherwise, create and open a new window
+            StatusText = string.Empty;
+
             var periscopePage = _serviceProvider.GetRequiredService<PeriscopePage>();
             var periscopeWindow = new Window(periscopePage)
             {
-                //    Title = "Rotator Settings",
                 Width = 1450,
                 Height = 750
             };
@@ -1007,6 +1091,7 @@ public partial class MainViewModel : BaseViewModel
             IsBusy = false;
         }
     }
+
 
 
     private static bool IsSuccessResponse(string? response)
@@ -1069,8 +1154,59 @@ public partial class MainViewModel : BaseViewModel
     [RelayCommand]
     private async Task Slider()
     {
-        await Shell.Current.GoToAsync(nameof(SliderPage));
+     //   await Shell.Current.GoToAsync(nameof(SliderPage));
+
+        // 1. Check if a window hosting SliderPage is already open
+        var existingWindow = Application.Current?.Windows
+            .FirstOrDefault(w => w.Page is SliderPage ||
+                                 (w.Page is NavigationPage nav && nav.CurrentPage is SliderPage));
+
+        // 2. If it exists, bring it to the front and exit
+        if (existingWindow is not null)
+        {
+            Application.Current?.ActivateWindow(existingWindow);
+            return;
+        }
+
+        // 3. Otherwise, create and open a new window
+        var sliderPage = _serviceProvider.GetRequiredService<SliderPage>();
+        var sliderWindow = new Window(sliderPage)
+        {
+            Width = 1450,
+            Height = 750
+        };
+
+        Application.Current?.OpenWindow(sliderWindow);
     }
+
+    [RelayCommand]
+    private async Task Claw()
+    {
+        //await Shell.Current.GoToAsync(nameof(ClawPage));
+
+        // 1. Check if a window hosting ClawPage is already open
+        var existingWindow = Application.Current?.Windows
+            .FirstOrDefault(w => w.Page is ClawPage ||
+                                 (w.Page is NavigationPage nav && nav.CurrentPage is ClawPage));
+
+        // 2. If it exists, bring it to the front and exit
+        if (existingWindow is not null)
+        {
+            Application.Current?.ActivateWindow(existingWindow);
+            return;
+        }
+
+        // 3. Otherwise, create and open a new window
+        var clawPage = _serviceProvider.GetRequiredService<ClawPage>();
+        var clawWindow = new Window(clawPage)
+        {
+            Width = 1450,
+            Height = 750
+        };
+
+        Application.Current?.OpenWindow(clawWindow);
+    }
+
 
     [RelayCommand]
     private async Task Settings()
@@ -1190,20 +1326,19 @@ public partial class MainViewModel : BaseViewModel
     private async Task<bool> EnableVideo()
     {
         StatusText = "Checking FFmpeg...";
-        string? result = await _dispatcher.SendAndWaitAsync(CameraFeature, "CHECK FFMPEG", "", _timeout);
-        if (result is null)
+        if (await _dispatcher.SendAndWaitAsync(CameraFeature, "CHECK FFMPEG", "", _timeout) is null)
         {
             StatusText = "Enable failed — FFmpeg not available";
             return false;
         }
 
         StatusText = "Checking MediaMTX...";
-        result = await _dispatcher.SendAndWaitAsync(CameraFeature, "CHECK MTX VERSION", "", _timeout);
-        if (result is null)
+        if (await _dispatcher.SendAndWaitAsync(CameraFeature, "CHECK MTX VERSION", "", _timeout) is null)
         {
             StatusText = "Enable failed — MediaMTX not available";
             return false;
         }
+
         if (!AppState.SysemTesting)
         {
             StatusText = "Enabling Video System...";
@@ -1216,32 +1351,97 @@ public partial class MainViewModel : BaseViewModel
                 StatusText = "Enable failed — Video System did not confirm power on";
                 return false;
             }
-            //Wait for TOM FLIR comm port to open
+
             StatusText = "Waiting for Video system to wake...";
-            int numberOfRetries = 3;
-            TimeSpan retryWaitInterval = TimeSpan.FromMilliseconds(1000);
-            for (int i = 0; i < numberOfRetries; i++)
+            if (!await OpenFlirPortAsync())
             {
-                var flirOpenResult = await _dispatcher.SendAndWaitAsync(SerialFeature, "OPEN", "TOM FLIR", _timeout);
-                if (flirOpenResult is not null)
-                {
-                    break;
-                }
-                // Avoid unnecessary delay after the very last retry fails
-                if (i < numberOfRetries - 1)
-                {
-                    await Task.Delay(retryWaitInterval);
-                }
-                if (i >= numberOfRetries)
-                {
-                    StatusText = "Video system FLIR control port open failed";
-                    return false;
-                }
+                StatusText = "Enable failed — FLIR control port could not be opened";
+                return false;
+            }
+        }
+
+        // Cameras are powered by now, so streams can be discovered and published
+        return await EnsureStreamsAsync();   // sets StatusText on failure
+    }
+
+    // Retries because the FLIR port may not exist yet while the TOM is waking up
+    private async Task<bool> OpenFlirPortAsync(int attempts = 10, int delayMs = 1000)
+    {
+        for (int i = 1; i <= attempts; i++)
+        {
+            if (await _dispatcher.SendAndWaitAsync(SerialFeature, "OPEN", "TOM FLIR", _timeout) is not null)
+                return true;
+
+            // No pointless delay after the final failed attempt
+            if (i < attempts)
+                await Task.Delay(delayMs);
+        }
+
+        return false;
+    }
+
+    private async Task<bool> EnsureStreamsAsync()
+    {
+        // Server side: are the MediaMTX paths configured?
+        StatusText = "Checking video streams...";
+        var result = await _dispatcher.SendAndWaitAsync(CameraFeature, "CHECK MTX STREAMS", "", _timeout);
+
+        if (!IsSuccessResponse(result))
+        {
+            StatusText = "Streams not ready — attempting to start...";
+            var discoverJson = JsonSerializer.Serialize(new CameraDiscoverRequest { AutoAdd = true });
+
+            if (await _dispatcher.SendAndWaitAsync(CameraFeature, "DISCOVER", discoverJson, _timeout) is null)
+            {
+                StatusText = "Enable failed — could not start video streams";
+                return false;
             }
 
+            StatusText = "Verifying streams...";
+            var verify = await _dispatcher.SendAndWaitAsync(CameraFeature, "CHECK MTX STREAMS", "", _timeout);
+            if (!IsSuccessResponse(verify))
+            {
+                StatusText = "Enable failed — video streams failed to start";
+                return false;
+            }
+        }
+
+        // Client side: are they actually being served to this machine?
+        // Retry a few times, as freshly discovered streams can take a moment to publish.
+        StatusText = "Checking stream availability...";
+        var (usb, flir) = await ProbeStreamsAsync(attempts: 3, delayMs: 1000);
+
+        if (!usb.IsPresent || !flir.IsPresent)
+        {
+            StatusText = $"Enable failed — streams unavailable (USB: {usb.Detail}, FLIR: {flir.Detail})";
+            return false;
         }
 
         return true;
+    }
+
+    private async Task<(RtspProbeResult Usb, RtspProbeResult Flir)> ProbeStreamsAsync(
+        int attempts = 1, int delayMs = 1000)
+    {
+        var host = _sqliteService.Config.IPAddress;   // adjust if this VM gets the IP elsewhere
+        (RtspProbeResult Usb, RtspProbeResult Flir) last = default;
+
+        for (int i = 1; i <= attempts; i++)
+        {
+            var probes = await Task.WhenAll(
+                RtspProbe.CheckAsync(host, MtxRtspPort, "/usbcamera", ProbeTimeout),
+                RtspProbe.CheckAsync(host, MtxRtspPort, "/flir", ProbeTimeout));
+
+            last = (probes[0], probes[1]);
+
+            if (last.Usb.IsPresent && last.Flir.IsPresent)
+                break;
+
+            if (i < attempts)
+                await Task.Delay(delayMs);
+        }
+
+        return last;
     }
 
     private async Task<bool> DisableVideo()
@@ -1300,6 +1500,11 @@ public partial class MainViewModel : BaseViewModel
     }
 
     private async Task<bool> EnableSlider()
+    {
+        return true;
+    }
+
+    private async Task<bool> EnableClaw()
     {
         return true;
     }
@@ -1483,6 +1688,64 @@ public partial class MainViewModel : BaseViewModel
         return ok;
     }
 
+    private Color GetStatusColour(Feature? f) => f switch
+    {
+        null or { IsFitted: false } => _statusColours[Status.Unknown],
+        { IsEnabled: true } => _statusColours[Status.Enabled],
+        { IsCommPortOpen: true } => _statusColours[Status.CommOpen],
+        _ => _statusColours[Status.CommClosed]
+    };
 
+    private void RefreshFeatureState()
+    {
+        var tom = AppState.GetFeatureByName(Feature.TOMInput);
+        var rotator = AppState.GetFeatureByName(Feature.RotatorName);
+        var slider = AppState.GetFeatureByName(Feature.SliderName);
+        var claw = AppState.GetFeatureByName(Feature.ClawName);
+
+        // A closed port means the enable cycle starts over
+        if (rotator?.IsCommPortOpen != true) RotatorPreviouslyEnabled = false;
+        if (slider?.IsCommPortOpen != true) SliderPreviouslyEnabled = false;
+        if (claw?.IsCommPortOpen != true) ClawPreviouslyEnabled = false;
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            VideoStatusColor = GetStatusColour(tom);
+            RotatorStatusColor = GetStatusColour(rotator);
+            SliderStatusColor = GetStatusColour(slider);
+            ClawStatusColor = GetStatusColour(claw);
+
+            OnPropertyChanged(nameof(CanEnableVideo));
+            OnPropertyChanged(nameof(CanEnableRotator));
+            OnPropertyChanged(nameof(CanEnableSlider));
+            OnPropertyChanged(nameof(CanEnableClaw));
+
+            OnPropertyChanged(nameof(VideoEnableButtonImage));
+            OnPropertyChanged(nameof(RotatorEnableButtonImage));
+            OnPropertyChanged(nameof(SliderEnableButtonImage));
+            OnPropertyChanged(nameof(ClawEnableButtonImage));
+        });
+    }
+
+    // Resets everything the client believes about the system. No server calls.
+    private void ResetClientState()
+    {
+        foreach (var feature in AppState.Features.ToList())
+        {
+            feature.IsCommPortOpen = false;
+            feature.IsEnabled = false;
+            feature.IsFitted = false;
+            AppState.UpdateFeature(feature);
+        }
+
+        AppState.SetVideoEnabled(false);
+        AppState.SetVideoCommPortOpen(false);
+        AppState.SetRotatorEnabled(false);
+        AppState.SetSliderEnabled(false);
+        AppState.SetClawEnabled(false);
+
+        IsSystemEnabled = false;
+        RefreshFeatureState();   // PreviouslyEnabled flags, colours, CanEnableXxx, button images
+    }
 
 }

@@ -152,7 +152,7 @@
 
             <!-- Main Buttons -->
             <Grid Grid.Row="3"
-                  ColumnDefinitions="*,*,*,*"
+                  ColumnDefinitions="*,*,*,*,*"
                   ColumnSpacing="40"
                   HorizontalOptions="Center"
                   VerticalOptions="Center">
@@ -280,9 +280,33 @@
                     <Label Text="Slider" HorizontalOptions="Center"/>
                 </VerticalStackLayout>
 
+                <!-- Claw -->
+                <VerticalStackLayout Grid.Column="3" Spacing="8" HorizontalOptions="Center">
+                    <ImageButton Source="{Binding ClawEnableButtonImage}"
+                                WidthRequest="30"
+                                HeightRequest="30"
+                                 BackgroundColor="Transparent"
+                                 Command="{Binding ToggleClawEnableCommand}"
+                                 IsEnabled="{Binding CanEnableClaw}" />
+
+                    <ImageButton Source="{AppThemeBinding Light=light_robot_arm.png, Dark=dark_robot_arm.png}"
+                                 WidthRequest="{Binding ButtonSize}"
+                                 HeightRequest="{Binding ButtonSize}"
+                                 BackgroundColor="Transparent"
+                                 Command="{Binding ClawCommand}"
+                                 IsEnabled="{Binding IsClawEnabled}" />
+
+                    <BoxView HeightRequest="8"
+                             WidthRequest="60"
+                             CornerRadius="4"
+                             Color="{Binding ClawStatusColor}" />
+
+                    <Label Text="Claw" HorizontalOptions="Center"/>
+                </VerticalStackLayout>
+
 
                 <!-- SETTINGS -->
-                <VerticalStackLayout Grid.Column="3" Spacing="8" HorizontalOptions="Center">
+                <VerticalStackLayout Grid.Column="4" Spacing="8" HorizontalOptions="Center">
 
                     
                     <ImageButton Source="{AppThemeBinding Light=light_settings.png, Dark=dark_settings.png}"

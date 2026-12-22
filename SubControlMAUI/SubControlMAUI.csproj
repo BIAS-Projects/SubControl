@@ -135,6 +135,9 @@
 	  <Compile Update="Pages\ConsolePage.xaml.cs">
 	    <DependentUpon>ConsolePage.xaml</DependentUpon>
 	  </Compile>
+	  <Compile Update="Pages\ClawPage.xaml.cs">
+	    <DependentUpon>ClawPage.xaml</DependentUpon>
+	  </Compile>
 	  <Compile Update="Pages\SliderPage.xaml.cs">
 	    <DependentUpon>SliderPage.xaml</DependentUpon>
 	  </Compile>
@@ -172,6 +175,9 @@
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>
 	  <MauiXaml Update="Pages\ConsolePage.xaml">
+	    <Generator>MSBuild:Compile</Generator>
+	  </MauiXaml>
+	  <MauiXaml Update="Pages\ClawPage.xaml">
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>
 	  <MauiXaml Update="Pages\SliderPage.xaml">

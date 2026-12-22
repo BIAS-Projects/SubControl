@@ -105,6 +105,8 @@ namespace SubControlMAUI
             builder.Services.AddSingleton<SliderPage>();
             builder.Services.AddSingleton<SliderViewModel>();
 
+            builder.Services.AddSingleton<ClawPage>();
+            builder.Services.AddSingleton<ClawViewModel>();
 
             builder.Services.AddSingleton<SQLiteService>();
 

@@ -674,9 +674,10 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "SetStatus failed");
+            _logger.LogError(ex, "Exception updating Status");
         }
     }
+
 
     // -------------------------------------------------------------------------
     // Commands — navigation
@@ -692,6 +693,8 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
         // Sets _isClosing, detaches handlers, stops the decoders and releases
         // frames BEFORE the window and canvas are torn down.
         Stop();
+
+        StatusText = string.Empty;
 
         MainThread.BeginInvokeOnMainThread(() =>
         {

@@ -57,7 +57,8 @@ public partial class FeatureOptionViewModel : BaseViewModel
     new FunctionToPortEntry { FunctionName = Feature.TOMGNSS, Settings = SerialPortSettings.Default with { BaudRate = 115200, StopBits = StopBits.Two }, WorkerType = SerialWorkerType.Text.ToString() },
     new FunctionToPortEntry { FunctionName = Feature.TOMFLIR, Settings = SerialPortSettings.Default with { BaudRate = 921600 }, WorkerType = SerialWorkerType.Flir.ToString() },
     new FunctionToPortEntry { FunctionName = Feature.RotatorName, Settings = SerialPortSettings.Default with { BaudRate = 9600 }, WorkerType = SerialWorkerType.Text.ToString() },
-    new FunctionToPortEntry { FunctionName = Feature.Slider, Settings = SerialPortSettings.Default with { BaudRate = 9600, DtrEnable = true }, WorkerType = SerialWorkerType.Text.ToString() },
+    new FunctionToPortEntry { FunctionName = Feature.SliderName, Settings = SerialPortSettings.Default with { BaudRate = 9600, DtrEnable = true }, WorkerType = SerialWorkerType.Text.ToString() },
+    new FunctionToPortEntry { FunctionName = Feature.ClawName, Settings = SerialPortSettings.Default with { BaudRate = 9600, DtrEnable = true }, WorkerType = SerialWorkerType.Text.ToString() },
 };
 
     // Matches a trailing "-ifNN" (optionally followed by "-portN") on the PortPath,
@@ -260,6 +261,24 @@ public partial class FeatureOptionViewModel : BaseViewModel
         IsBusy = true;
         try
         {
+            // 1. Reset all client-side feature state. Registrations are rebuilt below,
+            //    so anything not re-registered ends up unfitted.
+            foreach (var feature in AppState.Features.ToList())
+            {
+                feature.IsFitted = false;
+                feature.IsEnabled = false;
+                feature.IsCommPortOpen = false;
+                AppState.UpdateFeature(feature);
+            }
+
+            // 2. Reset the shared flags that drive the button images
+            AppState.SetVideoEnabled(false);
+            AppState.SetVideoCommPortOpen(false);
+            AppState.SetRotatorEnabled(false);
+            AppState.SetSliderEnabled(false);
+            AppState.SetClawEnabled(false);
+
+            // 3. Apply the new port/function assignments
             foreach (var device in UsbDevices)
             {
                 if (device.SelectedFunction == "Unselected")
@@ -278,7 +297,12 @@ public partial class FeatureOptionViewModel : BaseViewModel
                 }
                 else
                 {
-                    var template = _allFunctions.First(f => f.FunctionName == device.SelectedFunction);
+                    var template = _allFunctions.FirstOrDefault(f => f.FunctionName == device.SelectedFunction);
+                    if (template is null)
+                    {
+                        StatusText = $"Unknown function '{device.SelectedFunction}' for {device.Name}";
+                        return;
+                    }
 
                     var entry = new FunctionToPortEntry
                     {
@@ -287,10 +311,6 @@ public partial class FeatureOptionViewModel : BaseViewModel
                         Settings = template.Settings,
                         WorkerType = template.WorkerType
                     };
-
-                    //var command = new TCPMessageBody<string>(
-                    //    nameof(FeatureOptionViewModel), "REGISTER",
-                    //    JsonSerializer.Serialize(entry));
 
                     var command = new TCPMessageBody<string>(
                         nameof(FeatureOptionViewModel), "REGISTER",
@@ -301,6 +321,21 @@ public partial class FeatureOptionViewModel : BaseViewModel
                         StatusText = $"REGISTER failed for {device.Name} → {device.SelectedFunction}";
                         return;
                     }
+
+                    var feature = AppState.GetFeatureByName(entry.FunctionName);
+                    if (feature is null)
+                    {
+                        StatusText = $"Feature '{entry.FunctionName}' not found in application state";
+                        return;
+                    }
+
+                    feature.IsFitted = true;
+
+                    if (!AppState.UpdateFeature(feature))
+                    {
+                        StatusText = $"State update failed for {device.Name} → {device.SelectedFunction}";
+                        return;
+                    }
                 }
             }
 
@@ -309,6 +344,10 @@ public partial class FeatureOptionViewModel : BaseViewModel
         finally
         {
             IsBusy = false;
+
+            // One notification is enough: MainViewModel's handler refreshes everything
+            // regardless of the name. Sent in finally so early returns still refresh the UI.
+            _messengerService.Send(new FeatureUpdateMessage(string.Empty));
         }
     }
 
