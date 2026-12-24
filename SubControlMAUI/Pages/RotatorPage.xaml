@@ -156,11 +156,26 @@ Shell.NavBarIsVisible="False">
                         Command="{Binding StopCommand}"
                         IsEnabled="{Binding IsNotBusy}"/>
                 <Button Grid.Column="2"
-                        Text="{Binding BrakeButtonText}"
-                        FontSize="20"
-                        HeightRequest="80"
-                        Command="{Binding BrakeCommand}"
-                        IsEnabled="{Binding IsNotBusy}"/>
+        Text="{Binding BrakeButtonText}"
+        FontSize="20"
+        HeightRequest="80"
+        Command="{Binding BrakeCommand}"
+        IsEnabled="{Binding IsNotBusy}">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button"
+                     Binding="{Binding IsBrakeEnabled}"
+                     Value="True">
+                            <Setter Property="BackgroundColor" Value="Red" />
+                        </DataTrigger>
+                        <DataTrigger TargetType="Button"
+                     Binding="{Binding IsBrakeEnabled}"
+                     Value="False">
+                            <Setter Property="BackgroundColor"
+                    Value="{AppThemeBinding Light={StaticResource Black}, Dark={StaticResource PrimaryDark}}" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+
                 <Button Grid.Column="3"
                         Text="{Binding MaxRotatorValue, StringFormat=' {0}° ▶▶'}"
                         FontSize="20"

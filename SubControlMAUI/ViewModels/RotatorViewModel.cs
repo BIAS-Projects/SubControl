@@ -23,9 +23,6 @@ public class RotatorGaugeDrawable : IDrawable
     public int MinValue { get; set; }
     public int MaxValue { get; set; }
 
-
-
-
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
         float cx = dirtyRect.Width / 2f;
@@ -70,8 +67,7 @@ public partial class RotatorViewModel : BaseViewModel
     public Action? RefreshGaugeView { get; set; }
 
     private static string ThemePrefix =>
-    Application.Current?.RequestedTheme == AppTheme.Dark ? "dark" : "light";
-
+        Application.Current?.RequestedTheme == AppTheme.Dark ? "dark" : "light";
 
     public string RotatorBrakeButtonImage =>
         $"{ThemePrefix}_padlock{(IsBrakeEnabled ? "" : "unlock")}.png";
@@ -82,7 +78,6 @@ public partial class RotatorViewModel : BaseViewModel
         GaugeDrawable.MinValue = MinRotatorValue;
         GaugeDrawable.MaxValue = MaxRotatorValue;
         RefreshGaugeView?.Invoke();
-        //  OnPropertyChanged(nameof(GaugeDrawable));
     }
 
     // ── services ──────────────────────────────────────────────────────────────
@@ -153,112 +148,37 @@ public partial class RotatorViewModel : BaseViewModel
     {
         _messenger.Register<TcpDataReceivedMessage>(this, (_, msg) =>
         {
-            //Let the dispatcher resolve any pending push - confirm first
+            // Let the dispatcher resolve any pending push-confirm first
             _dispatcher.HandleIncoming(
                 msg.Value.Function,
                 msg.Value.Command,
                 msg.Value.Data);
+
+            // Then do rotator-specific processing (encoder angle updates etc.)
             if (!_isClosing)
-            {
-                    //  Then do RotatorViewModel - specific processing(encoder angle updates etc.)
-                    _ = HandleTcpDataAsync(msg);
-            }
+                _ = HandleTcpDataAsync(msg);
         });
 
-        _messenger.Register<TcpStatusMessage>(this, (_, msg) =>
-           { 
-               if (!_isClosing)
-               {
-                       SetStatus(msg.Value);
-               }
-           });
+        _messenger.Register<TcpStatusMessage>(this, (_, msg) => SetStatus(msg.Value));
 
         _messenger.Register<TcpErrorMessage>(this, (_, msg) =>
         {
             _logger.LogError("TcpErrorMessage: {Message}", msg.Value.Message);
-            if (!_isClosing)
-            {
-                    SetStatus(msg.Value.Message);
-            }
+            SetStatus(msg.Value.Message);
         });
 
         _messenger.Register<TcpAckTimeoutMessage>(this, (_, msg) =>
-        {
-            if (!_isClosing)
-            {
-
-                    SetStatus($"No response to: {msg.Command}");
-
-            }
-        });
-
+            SetStatus($"No response to: {msg.Command}"));
 
         _messenger.Register<TcpNackMessage>(this, (_, msg) =>
-        {
-            if (!_isClosing)
-            {
-
-                    SetStatus($"Server rejected '{msg.Command}': {msg.Reason}");
-            }
-        });
+            SetStatus($"Server rejected '{msg.Command}': {msg.Reason}"));
 
         _messenger.Register<TcpIsConnected>(this, (_, msg) =>
         {
-            //if (!msg.Value)
-            //    MainThread.BeginInvokeOnMainThread(async () =>
-            //        await Shell.Current.GoToAsync("//MainPage"));
-
             if (!msg.Value)
-            {
-                    MainThread.BeginInvokeOnMainThread(CloseRotatorWindow);
-            }
+                MainThread.BeginInvokeOnMainThread(CloseRotatorWindow);
         });
     }
-
-
-    //public void OnWindowOpening()
-    //{
-    //    _isClosing = false;
-    //    Interlocked.Exchange(ref _closeRequested, 0);
-
-    //    // Ensure no duplicate registrations exist before registering
-    //    _messenger.UnregisterAll(this);
-
-    //    _messenger.Register<TcpDataReceivedMessage>(this, (_, msg) =>
-    //    {
-    //        if (_isClosing) return;
-    //        _dispatcher.HandleIncoming(msg.Value.Function, msg.Value.Command, msg.Value.Data);
-    //        _ = HandleTcpDataAsync(msg);
-    //    });
-
-    //    _messenger.Register<TcpStatusMessage>(this, (_, msg) => SetStatus(msg.Value));
-
-    //    _messenger.Register<TcpErrorMessage>(this, (_, msg) =>
-    //    {
-    //        _logger.LogError("TcpErrorMessage: {Message}", msg.Value.Message);
-    //        SetStatus(msg.Value.Message);
-    //    });
-
-    //    _messenger.Register<TcpAckTimeoutMessage>(this, (_, msg) =>
-    //        SetStatus($"No response to: {msg.Command}"));
-
-    //    _messenger.Register<TcpNackMessage>(this, (_, msg) =>
-    //        SetStatus($"Server rejected '{msg.Command}': {msg.Reason}"));
-
-    //    _messenger.Register<TcpIsConnected>(this, (_, msg) =>
-    //    {
-    //        if (_isClosing || msg.Value) return;
-    //        CloseRotatorWindow();
-    //    });
-    //}
-
-    //public void OnWindowClosing()
-    //{
-    //    _isClosing = true;
-    //    _messenger.UnregisterAll(this);
-    //}
-
-
 
     // ─────────────────────────────────────────────────────────────────────────
     // Observable properties
@@ -266,30 +186,19 @@ public partial class RotatorViewModel : BaseViewModel
     [ObservableProperty] private double buttonSize;
     [ObservableProperty] private double layoutSpacing;
     [ObservableProperty] private string statusText = string.Empty;
-
     [ObservableProperty] private double armAngle;
-
     [ObservableProperty] private bool isNotMinRotatorValue = false;
-
     [ObservableProperty] private bool isNotMaxRotatorValue = false;
-
-    [ObservableProperty]
-    private bool canNudgeBackward = false;
-
-    [ObservableProperty]
-    private bool canNudgeForward = false;
+    [ObservableProperty] private bool canNudgeBackward = false;
+    [ObservableProperty] private bool canNudgeForward = false;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(BrakeButtonText))]
     private bool isBrakeEnabled = false;
 
-    public string  BrakeButtonText => IsBrakeEnabled ? "UNBRAKE" : "BRAKE";
+    public string BrakeButtonText => IsBrakeEnabled ? "UNBRAKE" : "BRAKE";
 
-    partial void OnArmAngleChanged(double value)
-    {
-        //    Math.Clamp(value, 0, 180);
-        RefreshGauge();
-    }
+    partial void OnArmAngleChanged(double value) => RefreshGauge();
 
     [ObservableProperty] private int minRotatorValue;
     partial void OnMinRotatorValueChanged(int value) => RefreshGauge();
@@ -309,10 +218,10 @@ public partial class RotatorViewModel : BaseViewModel
 
         RefreshGauge();
     }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Commands
     // ─────────────────────────────────────────────────────────────────────────
-
     [RelayCommand]
     private Task Park()
         => RunCommandAsync(
@@ -327,26 +236,12 @@ public partial class RotatorViewModel : BaseViewModel
             Rotator.GenerateParkOrDeployCommandString(false),
             data => MatchesCommandCode(data, "MML"));
 
-    //[RelayCommand]
-    //private Task Forward()
-    //    => RunCommandAsync(
-    //        "Driving rotator forward...", "Rotator forward command confirmed", "Forward rotator command failed",
-    //        Rotator.PanMotorAForward,
-    //        data => MatchesCommandCode(data, "MMF"));
-
-    //[RelayCommand]
-    //private Task Backward()
-    //    => RunCommandAsync(
-    //        "Driving rotator backward...", "Rotator backward command confirmed", "Backward rotator command failed",
-    //        Rotator.PanMotorABackward,
-    //        data => MatchesCommandCode(data, "MMB"));
-
     [RelayCommand]
     private Task Forward()
-    => RunCommandAsync(
-        "Driving rotator forward...", "Rotator forward command accepted", "Forward rotator command failed",
-        Rotator.GenerateParkOrDeployCommandString(false),
-        data => MatchesCommandCode(data, "MML"));
+        => RunCommandAsync(
+            "Driving rotator forward...", "Rotator forward command accepted", "Forward rotator command failed",
+            Rotator.GenerateParkOrDeployCommandString(false),
+            data => MatchesCommandCode(data, "MML"));
 
     [RelayCommand]
     private Task Backward()
@@ -354,8 +249,6 @@ public partial class RotatorViewModel : BaseViewModel
             "Driving rotator backward...", "Rotator backward command accepted", "Backward rotator command failed",
             Rotator.GenerateParkOrDeployCommandString(true),
             data => MatchesCommandCode(data, "MML"));
-
-
 
     [RelayCommand]
     private Task Stop()
@@ -365,17 +258,15 @@ public partial class RotatorViewModel : BaseViewModel
             data => MatchesCommandCode(data, "MST"));
 
     [RelayCommand]
-
     private async Task Brake()
     {
-        Task result;
         if (!AppState.RotatorBrakeEnabled)
         {
-            var (success, message) = await RunCommandWithResultAsync(
-           "Sending brake on command...", "Brake on command accepted", "brake on command failed",
-           Rotator.BrakeOn,
-           data => MatchesCommandCode(data, "MBS"));
-            if(success)
+            var (success, _) = await RunCommandWithResultAsync(
+                "Sending brake on command...", "Brake on command accepted", "brake on command failed",
+                Rotator.BrakeOn,
+                data => MatchesCommandCode(data, "MBS"));
+            if (success)
             {
                 IsBrakeEnabled = true;
                 AppState.RotatorBrakeEnabled = true;
@@ -383,17 +274,16 @@ public partial class RotatorViewModel : BaseViewModel
         }
         else
         {
-            var (success, message) = await RunCommandWithResultAsync(
-           "Sending brake off command...", "Brake off command accepted", "brake off command failed",
-           Rotator.BrakeOff,
-           data => MatchesCommandCode(data, "MBR"));
+            var (success, _) = await RunCommandWithResultAsync(
+                "Sending brake off command...", "Brake off command accepted", "brake off command failed",
+                Rotator.BrakeOff,
+                data => MatchesCommandCode(data, "MBR"));
             if (success)
             {
                 IsBrakeEnabled = false;
                 AppState.RotatorBrakeEnabled = false;
             }
         }
-        
     }
 
     [RelayCommand]
@@ -410,43 +300,24 @@ public partial class RotatorViewModel : BaseViewModel
             Rotator.GenerateNudgeCommandString(false, ArmAngle),
             data => MatchesCommandCode(data, "MML"));
 
-    //[RelayCommand]
-    //private async Task GoBack()
-    //{
-    //    StatusText = string.Empty;
-    //    await Shell.Current.GoToAsync("..");
-    //}
-
-
-
-
     [RelayCommand]
     private void CloseRotatorWindow()
     {
-        _isClosing = true;
+        // Nothing to close if the window isn't open
+        var windowToClose = Application.Current?.Windows
+            .FirstOrDefault(w => w.Page is RotatorPage ||
+                                 (w.Page is NavigationPage nav && nav.CurrentPage is RotatorPage));
+
+        if (windowToClose is null) return;
+
         // Prevent duplicate close calls from TCP disconnects + UI button clicks
-        if (Interlocked.Exchange(ref _closeRequested, 1) == 1)
-            return;
+        if (Interlocked.Exchange(ref _closeRequested, 1) == 1) return;
 
         // Stop processing incoming TCP messages immediately
-        //OnWindowClosing();
+        _isClosing = true;
 
-        MainThread.BeginInvokeOnMainThread(() =>
-        {
-            var windowToClose = Application.Current?.Windows
-                .FirstOrDefault(w => w.Page is RotatorPage ||
-                                     (w.Page is NavigationPage nav && nav.CurrentPage is RotatorPage));
-
-            if (windowToClose is not null)
-            {
-                Application.Current?.CloseWindow(windowToClose);
-            }
-        });
+        MainThread.BeginInvokeOnMainThread(() => Application.Current?.CloseWindow(windowToClose));
     }
-
-
-
-
 
     // ─────────────────────────────────────────────────────────────────────────
     // Shared command runner
@@ -455,49 +326,6 @@ public partial class RotatorViewModel : BaseViewModel
     // serial port and wait for the device to push back a response on the same
     // channel that satisfies confirmPredicate.
     // ─────────────────────────────────────────────────────────────────────────
-    //private async Task RunCommandAsync(
-    //    string pendingMessage,
-    //    string successMessage,
-    //    string failureMessage,
-    //    string payload,
-    //    Func<string, bool> confirmPredicate)
-    //{
-    //    if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-    //    {
-    //        SetStatus("Command already in progress");
-    //        return;
-    //    }
-
-    //    IsBusy = true;
-    //    try
-    //    {
-    //        SetStatus(pendingMessage);
-
-    //        bool ok = await _dispatcher.SendAndWaitForPushAsync(
-    //Feature.RotatorName,
-    //"WRITE TEXT",
-    //payload,
-    //Feature.RotatorName,
-    //confirmPredicate,
-    //_commandTimeout) is not null;
-
-    //        //bool ok = await _dispatcher.SendAndWaitForPushAsync(
-    //        //    Feature.RotatorName, "WRITE TEXT", payload,
-    //        //    Feature.RotatorName, confirmPredicate,
-    //        //    _commandTimeout) is null;
-
-    //        SetStatus(ok ? successMessage : failureMessage);
-    //    }
-    //    finally
-    //    {
-    //        IsBusy = false;
-    //        _commandLock.Release();
-    //    }
-    //}
-
-
-
-
     private async Task RunCommandAsync(
         string pendingMessage,
         string successMessage,
@@ -505,11 +333,9 @@ public partial class RotatorViewModel : BaseViewModel
         string payload,
         Func<string, bool> confirmPredicate)
     {
-        IsBrakeEnabled = false;
         _ = await RunCommandWithResultAsync(pendingMessage, successMessage, failureMessage, payload, confirmPredicate);
     }
 
-    // New method offering detailed return data
     private async Task<(bool Success, string Message)> RunCommandWithResultAsync(
         string pendingMessage,
         string successMessage,
@@ -547,9 +373,6 @@ public partial class RotatorViewModel : BaseViewModel
             _commandLock.Release();
         }
     }
-
-
-
 
     // ─────────────────────────────────────────────────────────────────────────
     // TCP data handler — encoder angle processing
@@ -666,42 +489,33 @@ public partial class RotatorViewModel : BaseViewModel
 
             if (!double.TryParse(response.Substring(5, 4), out double encoder))
             {
-                StatusText = "Rotator reported a non-numeric position";
+                SetStatus("Rotator reported a non-numeric position");
                 return;
             }
 
             double degrees = (encoder - 5000) * 0.0879;
             double roundedDegrees = Math.Round(degrees);
-            IsNotMinRotatorValue = roundedDegrees > MinRotatorValue;
-            IsNotMaxRotatorValue = roundedDegrees < MaxRotatorValue;
 
-            CanNudgeBackward = (degrees - AdjustValue) >= MinRotatorValue;
-            CanNudgeForward = (degrees + AdjustValue) <= MaxRotatorValue;
-
-            //if (!(degrees <= MinRotatorValue))
-            //{
-            //    IsNotMinRotatorValue = true;
-            //}
-            //else
-            //{
-            //    IsNotMinRotatorValue = false;
-            //}
-            //if (!(degrees >= MaxRotatorValue))
-            //{
-            //    IsNotMaxRotatorValue = true;
-            //}
-            //else
-            //{
-            //    IsNotMaxRotatorValue = false;
-            //}
-            if (degrees > MaxRotatorValue || degrees < MinRotatorValue)
+            // All bound properties are updated on the UI thread, and only if the
+            // window is still open by the time this actually runs
+            MainThread.BeginInvokeOnMainThread(() =>
             {
-                StatusText = $"Rotator position reported as {degrees} — " +
-                             $"min {MinRotatorValue}, max {MaxRotatorValue}";
-            }
+                if (_isClosing) return;
 
-            OnArmAngleChanged(degrees);
-            MainThread.BeginInvokeOnMainThread(() => ArmAngle = degrees);
+                IsNotMinRotatorValue = roundedDegrees > MinRotatorValue;
+                IsNotMaxRotatorValue = roundedDegrees < MaxRotatorValue;
+
+                CanNudgeBackward = (roundedDegrees - AdjustValue) >= MinRotatorValue;
+                CanNudgeForward = (roundedDegrees + AdjustValue) <= MaxRotatorValue;
+
+                if (degrees > MaxRotatorValue || degrees < MinRotatorValue)
+                {
+                    StatusText = $"Rotator position reported as {degrees} — " +
+                                 $"min {MinRotatorValue}, max {MaxRotatorValue}";
+                }
+
+                ArmAngle = degrees;
+            });
         }
         catch (Exception ex)
         {
@@ -723,17 +537,21 @@ public partial class RotatorViewModel : BaseViewModel
     {
         try
         {
-            if (MainThread.IsMainThread) StatusText = text;
-            else MainThread.BeginInvokeOnMainThread(() => StatusText = text);
+            void Apply()
+            {
+                if (!_isClosing) StatusText = text;
+            }
+
+            if (MainThread.IsMainThread) Apply();
+            else MainThread.BeginInvokeOnMainThread(Apply);
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             _logger.LogError(ex, "Exception updating Status");
         }
     }
 
-
-    // In RotatorViewModel — public so MainViewModel can call it during system enable
+    // Public so MainViewModel can call it during system enable
     public async Task<bool> EnableRotatorAsync()
     {
         if (!await _commandLock.WaitAsync(_lockWaitTimeout))
@@ -753,7 +571,6 @@ public partial class RotatorViewModel : BaseViewModel
 
     private async Task<bool> EnableRotatorInternalAsync()
     {
-
         var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
             Feature.RotatorName, "WRITE TEXT",
             Rotator.GenerateSetSpeedCommandString(),
@@ -771,29 +588,19 @@ public partial class RotatorViewModel : BaseViewModel
 
         var mrkResponse = await GetBrakeSettingInternal();
 
- 
-
         if (String.IsNullOrWhiteSpace(mrkResponse))
         {
-            SetStatus("Rotator respond to read brake status command");
+            SetStatus("Rotator failed to respond to read brake status command");
             return false;
         }
+
+        string brakeSetting = GetBrakeSettingFromCommand(mrkResponse);
+        if (brakeSetting.Equals("On"))
+            AppState.RotatorBrakeEnabled = true;
+        else if (brakeSetting.Equals("Off"))
+            AppState.RotatorBrakeEnabled = false;
         else
-        {
-            string brakeSetting = GetBrakeSettingFromCommand(mrkResponse);
-            if (brakeSetting.Equals("On"))
-            {
-                AppState.RotatorBrakeEnabled = true;
-            }
-            else if (brakeSetting.Equals("Off"))
-            {
-                AppState.RotatorBrakeEnabled = false;
-            }
-            else
-            {
-                SetStatus("Rotator respond to read brake status command format incorrect");
-            }
-        }
+            SetStatus("Rotator read brake status response format incorrect");
 
         await Task.Delay(interCommandDelay);
 
@@ -810,8 +617,6 @@ public partial class RotatorViewModel : BaseViewModel
             return false;
         }
 
-
-
         // Extract version from e.g. "#AMRVJ1.0r" — chars 5-8
         if (mrvResponse.Length >= 9)
         {
@@ -827,8 +632,6 @@ public partial class RotatorViewModel : BaseViewModel
             Feature.RotatorName,
             r => r.Contains("MFR"),
             _commandTimeout);
-
-
 
         if (mfrResponse is null)
         {
@@ -888,22 +691,21 @@ public partial class RotatorViewModel : BaseViewModel
         return true;
     }
 
-    public async Task<string> MoveRotatorForward()
+    // ─────────────────────────────────────────────────────────────────────────
+    // Public device operations
+    // ─────────────────────────────────────────────────────────────────────────
+
+    // Takes the command lock, runs the operation, then leaves the inter-command gap
+    private async Task<string> RunLockedAsync(Func<Task<string>> operation)
     {
         if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
             return String.Empty;
-        }
+
         try
         {
-            string result = await MoveRotatorForwardInternal();
+            string result = await operation();
             await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
-           
-            return result;
+            return result ?? String.Empty;
         }
         finally
         {
@@ -911,877 +713,99 @@ public partial class RotatorViewModel : BaseViewModel
         }
     }
 
-    private async Task<string> MoveRotatorForwardInternal()
+    // Writes a command and waits for a reply containing replyCode
+    private async Task<string> SendAsync(string payload, string replyCode)
     {
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.PanMotorAForward,
-    Feature.RotatorName,
-    r => r.Contains("MMF"),
-    _commandTimeout);
+        var response = await _dispatcher.SendAndWaitForPushAsync(
+            Feature.RotatorName, "WRITE TEXT",
+            payload,
+            Feature.RotatorName,
+            r => r.Contains(replyCode),
+            _commandTimeout);
 
-     return mspResponse!;
+        return response ?? String.Empty;
     }
 
-    public async Task<string> MoveRotatorBackward()
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await MoveRotatorBackwardInternal();
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
+    private Task<string> SendLockedAsync(string payload, string replyCode)
+        => RunLockedAsync(() => SendAsync(payload, replyCode));
 
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
+    private Task<string> GetBrakeSettingInternal()
+        => SendAsync(Rotator.GetBrakeSetting, "MRK");
 
-    private async Task<string> MoveRotatorBackwardInternal()
-    {
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.PanMotorABackward,
-    Feature.RotatorName,
-    r => r.Contains("MMB"),
-    _commandTimeout);
+    public Task<string> MoveRotatorForward() => SendLockedAsync(Rotator.PanMotorAForward, "MMF");
 
-        return mspResponse!;
-    }
+    public Task<string> MoveRotatorBackward() => SendLockedAsync(Rotator.PanMotorABackward, "MMB");
 
+    public Task<string> StopRotator() => SendLockedAsync(Rotator.StopPanMotorA, "MST");
 
-    public async Task<string> StopRotator()
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await StopRotatorInternal();
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
+    public Task<string> GetRotatorLocation() => SendLockedAsync(Rotator.EncoderLocationA, "MRL");
 
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
+    public Task<string> RotatorPositionReset() => SendLockedAsync(Rotator.MotorPositionResetToZero, "MPR");
 
-    private async Task<string> StopRotatorInternal()
-    {
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.StopPanMotorA,
-    Feature.RotatorName,
-    r => r.Contains("MST"),
-    _commandTimeout);
+    public Task<string> SetMotorDriveCurrent(int percentage)
+        => percentage < 0 || percentage > 100
+            ? Task.FromResult(String.Empty)
+            : SendLockedAsync(Rotator.GenerateSetMotorCurrentCommand(percentage), "MMC");
 
-        return mspResponse!;
-    }
+    public Task<string> SetMotorSpeed(int speed)
+        => speed < 1 || speed > 40
+            ? Task.FromResult(String.Empty)
+            : SendLockedAsync(Rotator.GenerateMotorSpeedCommand(speed), "MSP");
 
-    public async Task<string> GetRotatorLocation()
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await GetRotatorLocationInternal();
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
+    public Task<string> SetMotorLimit(bool isBackwardLimit, int limitInDegrees)
+        => limitInDegrees < -360 || limitInDegrees > 360
+            ? Task.FromResult(String.Empty)
+            : SendLockedAsync(Rotator.GenerateMotorLimitCommand(isBackwardLimit, limitInDegrees), "ML");
 
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
+    public Task<string> SetMotorBrake(bool brakeOn)
+        => SendLockedAsync(Rotator.GenerateMotorBrakeCommand(brakeOn), "MB");
 
-    private async Task<string> GetRotatorLocationInternal()
-    {
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.EncoderLocationA,
-    Feature.RotatorName,
-    r => r.Contains("MRL"),
-    _commandTimeout);
+    public Task<string> SetMotorBrakePower(int percentage)
+        => percentage < 0 || percentage > 100
+            ? Task.FromResult(String.Empty)
+            : SendLockedAsync(Rotator.GenerateSetMotorBrakePowerCommand(percentage), "MBP");
 
-        return mspResponse!;
-    }
+    public Task<string> WriteEepromRegister(string data)
+        => SendLockedAsync(Rotator.GenerateWriteEepromRegisterCommand(data), "MEE");
 
-    public async Task<string> RotatorPositionReset()
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await RotatorPositionResetInternal();
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
+    public Task<string> SetMotorStepType(int stepType)
+        => SendLockedAsync(Rotator.GenerateSetMotorStepTypeCommand(stepType), "MMS");
 
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
+    public Task<string> RestoreFactoryDefaults() => SendLockedAsync(Rotator.FactoryReset, "MFR");
 
-    private async Task<string> RotatorPositionResetInternal()
-    {
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.MotorPositionResetToZero,
-    Feature.RotatorName,
-    r => r.Contains("MPR"),
-    _commandTimeout);
+    public Task<string> GetSpeedSetting() => SendLockedAsync(Rotator.GetSpeedSetting, "MRS");
 
-        return mspResponse!;
-    }
+    public Task<string> GetBackwardsLimit() => SendLockedAsync(Rotator.GetBackwardLimit, "MRB");
 
-    public async Task<string> SetMotorDriveCurrent(int percentage)
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await SetMotorDriveCurrentInternal(percentage);
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
+    public Task<string> GetForwardsLimit() => SendLockedAsync(Rotator.GetForwardLimit, "MRF");
 
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
+    public Task<string> GetBrakeSetting() => RunLockedAsync(GetBrakeSettingInternal);
 
-    private async Task<string> SetMotorDriveCurrentInternal(int percentage)
-    {
-        if(percentage < 0 || percentage > 100)
-        {
-            return String.Empty;
-        }
+    public Task<string> GetBrakePower() => SendLockedAsync(Rotator.GetBrakePower, "MRP");
 
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.GenerateSetMotorCurrentCommand(percentage),
-    Feature.RotatorName,
-    r => r.Contains("MMC"),
-    _commandTimeout);
+    public Task<string> GetFirmwareVersion() => SendLockedAsync(Rotator.GetFirmwareVersion, "MRV");
 
-        return mspResponse!;
-    }
+    public Task<string> ReadEepromLocation(int location)
+        => SendLockedAsync(Rotator.GenerateReadEepromLocationCommand(location), "MRE");
 
-    public async Task<string> SetMotorSpeed(int speed)
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await SetMotorSpeedInternal(speed);
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
 
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
+    public Task<string> ReadRAMLocation(int location)
+        => SendLockedAsync(Rotator.GenerateReadRAMLocationCommand(location), "MRR");
 
-    private async Task<string> SetMotorSpeedInternal(int speed)
-    {
-        if (speed < 1 || speed > 40)
-        {
-            return String.Empty;
-        }
+    public Task<string> GetMotorDriveCurrent() => SendLockedAsync(Rotator.GetMotorDriveCurrent, "MRC");
 
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.GenerateMotorSpeedCommand(speed),
-    Feature.RotatorName,
-    r => r.Contains("MSP"),
-    _commandTimeout);
+    public Task<string> GetMotorStepType() => SendLockedAsync(Rotator.GetMotorStepType, "MRM");
 
-        return mspResponse!;
-    }
-
-
-
-    public async Task<string> SetMotorLimit(bool isBackwardLimit, int limitInDegrees)
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await SetMotorLimitInternal(isBackwardLimit, limitInDegrees);
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
-
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    private async Task<string> SetMotorLimitInternal(bool isBackwardLimit, int limitInDegrees)
-    {
-        if (limitInDegrees < -360 || limitInDegrees > 360)
-        {
-            return String.Empty;
-        }
-
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.GenerateMotorLimitCommand(isBackwardLimit, limitInDegrees),
-    Feature.RotatorName,
-    r => r.Contains("ML"),
-    _commandTimeout);
-
-        return mspResponse!;
-    }
-
-
-
-    public async Task<string> SetMotorBrake(bool brakeOn)
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await SetMotorBrakeInternal(brakeOn);
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
-
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    private async Task<string> SetMotorBrakeInternal(bool brakeOn)
-    {
-
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.GenerateMotorBrakeCommand(brakeOn),
-    Feature.RotatorName,
-    r => r.Contains("MB"),
-    _commandTimeout);
-
-        return mspResponse!;
-    }
-
-
-
-    public async Task<string> SetMotorBrakePower(int percentage)
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await SetMotorBrakePowerInternal(percentage);
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
-
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    private async Task<string> SetMotorBrakePowerInternal(int percentage)
-    {
-        if (percentage < 0 || percentage > 100)
-        {
-            return String.Empty;
-        }
-
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.GenerateSetMotorBrakePowerCommand(percentage),
-    Feature.RotatorName,
-    r => r.Contains("MBP"),
-    _commandTimeout);
-
-        return mspResponse!;
-    }
-
-
-    public async Task<string> WriteEepromRegister(string data)
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await WriteEepromRegisterInternal(data);
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
-
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    private async Task<string> WriteEepromRegisterInternal(string data)
-    {
-
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.GenerateWriteEepromRegisterCommand(data),
-    Feature.RotatorName,
-    r => r.Contains("MEE"),
-    _commandTimeout);
-
-        return mspResponse!;
-    }
-
-
-    public async Task<string> SetMotorStepType (int stepType)
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await SetMotorStepTypeInternal(stepType);
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
-
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    private async Task<string> SetMotorStepTypeInternal(int stepType)
-    {
-
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.GenerateSetMotorStepTypeCommand(stepType),
-    Feature.RotatorName,
-    r => r.Contains("MMS"),
-    _commandTimeout);
-
-        return mspResponse!;
-    }
-
-    public async Task<string> RestoreFactoryDefaults()
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await RestoreFactoryDefaultsInternal();
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
-
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    private async Task<string> RestoreFactoryDefaultsInternal()
-    {
-
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.FactoryReset,
-    Feature.RotatorName,
-    r => r.Contains("MFR"),
-    _commandTimeout);
-
-        return mspResponse!;
-    }
-
-
-    public async Task<string> GetSpeedSetting()
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await GetSpeedSettingInternal();
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
-
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    private async Task<string> GetSpeedSettingInternal()
-    {
-
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.GetSpeedSetting,
-    Feature.RotatorName,
-    r => r.Contains("MRS"),
-    _commandTimeout);
-
-        return mspResponse!;
-    }
-
-
-    public async Task<string> GetBackwardsLimit()
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await GetBackwardsLimitInternal();
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
-
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    private async Task<string> GetBackwardsLimitInternal()
-    {
-
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.GetBackwardLimit,
-    Feature.RotatorName,
-    r => r.Contains("MRB"),
-    _commandTimeout);
-
-        return mspResponse!;
-    }
-
-    public async Task<string> GetForwardsLimit()
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await GetForwardsLimitInternal();
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
-
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    private async Task<string> GetForwardsLimitInternal()
-    {
-
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.GetForwardLimit,
-    Feature.RotatorName,
-    r => r.Contains("MRF"),
-    _commandTimeout);
-
-        return mspResponse!;
-    }
-
-    public async Task<string> GetBrakeSetting()
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await GetBrakeSettingInternal();
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
-
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    private async Task<string> GetBrakeSettingInternal()
-    {
-
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.GetBrakeSetting,
-    Feature.RotatorName,
-    r => r.Contains("MRK"),
-    _commandTimeout);
-
-        return mspResponse!;
-    }
-
-    public async Task<string> GetBrakePower()
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await GetBrakePowerInternal();
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
-
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    private async Task<string> GetBrakePowerInternal()
-    {
-
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.GetBrakePower,
-    Feature.RotatorName,
-    r => r.Contains("MRP"),
-    _commandTimeout);
-
-        return mspResponse!;
-    }
-
-
-
-    public async Task<string> GetFirmwareVersion()
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await GetFirmwareVersionInternal();
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
-
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    private async Task<string> GetFirmwareVersionInternal()
-    {
-
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.GetFirmwareVersion,
-    Feature.RotatorName,
-    r => r.Contains("MRV"),
-    _commandTimeout);
-
-        return mspResponse!;
-    }
-
-    public async Task<string> ReadEepromLocation(int location)
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await ReadEepromLocationInternal(location);
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
-
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    private async Task<string> ReadEepromLocationInternal(int location)
-    {
-
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.GenerateReadEepromLocationCommand(location),
-    Feature.RotatorName,
-    r => r.Contains("MRE"),
-    _commandTimeout);
-
-        return mspResponse!;
-    }
-
-    public async Task<string> ReadRAMLocation(int location)
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await ReadRAMLocationInternal(location);
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
-
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    private async Task<string> ReadRAMLocationInternal(int location)
-    {
-
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.GenerateReadEepromLocationCommand(location),
-    Feature.RotatorName,
-    r => r.Contains("MRR"),
-    _commandTimeout);
-
-        return mspResponse!;
-    }
-
-    public async Task<string> GetMotorDriveCurrent()
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await GetMotorDriveCurrentInternal();
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
-
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    private async Task<string> GetMotorDriveCurrentInternal()
-    {
-
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.GetMotorDriveCurrent,
-    Feature.RotatorName,
-    r => r.Contains("MRC"),
-    _commandTimeout);
-
-        return mspResponse!;
-    }
-
-    public async Task<string> GetMotorStepType()
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await GetMotorStepTypeInternal();
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
-
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    private async Task<string> GetMotorStepTypeInternal()
-    {
-
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.GetMotorStepType,
-    Feature.RotatorName,
-    r => r.Contains("MRM"),
-    _commandTimeout);
-
-        return mspResponse!;
-    }
-
-    public async Task<string> GetMotorTemp()
-    {
-        if (!await _commandLock.WaitAsync(_lockWaitTimeout))
-        {
-            return String.Empty;
-        }
-        try
-        {
-            string result = await GetMotorTempInternal();
-            await Task.Delay(interCommandDelay);
-            if (String.IsNullOrEmpty(result))
-            {
-                return String.Empty;
-            }
-
-            return result;
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    private async Task<string> GetMotorTempInternal()
-    {
-
-        var mspResponse = await _dispatcher.SendAndWaitForPushAsync(
-    Feature.RotatorName, "WRITE TEXT",
-    Rotator.GetMotorTemp,
-    Feature.RotatorName,
-    r => r.Contains("TMP"),
-    _commandTimeout);
-
-        return mspResponse!;
-    }
+    public Task<string> GetMotorTemp() => SendLockedAsync(Rotator.GetMotorTemp, "TMP");
 
     private static string GetBrakeSettingFromCommand(string response)
     {
-        if(String.IsNullOrEmpty(response))
-        {
+        if (String.IsNullOrEmpty(response))
             return "Empty response";
-        }
+
+        if (response.Length < 9)
+            return "Short response";
+
         string code = response.Substring(8, 1);
         return code switch
         {
@@ -1789,13 +813,5 @@ public partial class RotatorViewModel : BaseViewModel
             "1" => "On",
             _ => $"Unknown ({code})"
         };
-        //string code = response.Substring(5, 4);
-        //return code switch
-        //{
-        //    "0000" => "Off",
-        //    "0001" => "On",
-        //    _ => $"Unknown ({code})"
-        //};
     }
-
 }

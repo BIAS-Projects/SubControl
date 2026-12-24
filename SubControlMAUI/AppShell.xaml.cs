@@ -40,7 +40,7 @@ namespace SubControlMAUI
             base.OnAppearing();
             this.Window.MinimumHeight = 650;
             this.Window.MinimumWidth = 600;
-            await _viewModel.GetConfig();
+       //     await _viewModel.GetConfig();
         }
     }
 }

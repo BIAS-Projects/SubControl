@@ -6,6 +6,8 @@ public partial class ClawPage : ContentPage
 {
     private readonly ClawViewModel _viewModel;
 
+    private bool _closed;
+
     public ClawPage(ClawViewModel viewModel)
     {
         InitializeComponent();
@@ -14,19 +16,12 @@ public partial class ClawPage : ContentPage
 
         BindingContext = _viewModel;
 
-        //_viewModel.RefreshGaugeView = () =>
-        //{
-        //    MainThread.BeginInvokeOnMainThread(() =>
-        //    {
-        //        GaugeView.Invalidate();
-        //    });
-        //};
     }
 
     protected override void OnAppearing()
     {
         base.OnAppearing();
-
+        if (_closed) return;          // don't restart during teardown
         _viewModel.OnAppearing();
     }
 
@@ -37,5 +32,17 @@ public partial class ClawPage : ContentPage
         _viewModel.OnDisappearing();
     }
 
+
+
+
+    public void Shutdown()
+    {
+        if (_closed) return;
+        _closed = true;
+
+        _viewModel.OnDisappearing();  // stop timers/polling even if the event never fires
+        BindingContext = null;
+        this.DisconnectHandlers();
+    }
 
 }

@@ -10,6 +10,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Net.Sockets;
 
 namespace SubControlMAUI.Services
 {
@@ -622,12 +623,14 @@ namespace SubControlMAUI.Services
         /// <summary>
         /// Connect using a password. Call before any other method.
         /// </summary>
+        /// <param name="timeout">Connection timeout. Defaults to 15 seconds.</param>
         public async Task ConnectAsync(
             string host,
             string username,
             string password,
             int port = 22,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            TimeSpan? timeout = null)
         {
             await _connectionLock.WaitAsync(cancellationToken);
             try
@@ -643,12 +646,16 @@ namespace SubControlMAUI.Services
                 Port = port;
                 Interlocked.Exchange(ref _connectionLostHandled, 0);
 
-                _logger.LogInformation("Connecting to {Username}@{Host}:{Port} (password auth)…", username, host, port);
+                var connectTimeout = timeout ?? TimeSpan.FromSeconds(15);
+
+                _logger.LogInformation(
+                    "Connecting to {Username}@{Host}:{Port} (password auth, {Timeout:N0}ms timeout)…",
+                    username, host, port, connectTimeout.TotalMilliseconds);
 
                 var authMethod = new PasswordAuthenticationMethod(username, password);
                 var connectionInfo = new ConnectionInfo(host, port, username, authMethod)
                 {
-                    Timeout = TimeSpan.FromSeconds(15)
+                    Timeout = connectTimeout
                 };
 
                 _sshClient = new SshClient(connectionInfo);
@@ -1931,10 +1938,12 @@ namespace SubControlMAUI.Services
 
         /// <summary>
         /// Issues a sudo shutdown to gracefully power off the remote host. Unlike
-        /// <see cref="RebootAndWaitAsync"/>, this does not attempt to reconnect —
-        /// the device is expected to stay off until it's physically power-cycled
-        /// back on. The SSH connection dropping immediately after the command is
-        /// issued is expected behaviour and is not treated as a failure.
+        /// <see cref="RebootAndWaitAsync"/>, this does not attempt to reconnect.
+        ///
+        /// Once the command has been sent, the connection closing (or going silent) as the
+        /// host powers off is treated as SUCCESS. Only a real non-zero exit code
+        /// (for example a wrong sudo password) is reported as a failure, by throwing
+        /// <see cref="InvalidOperationException"/>.
         /// </summary>
         public async Task ShutdownAsync(
             string password,
@@ -1946,18 +1955,46 @@ namespace SubControlMAUI.Services
 
             _logger.LogInformation("Issuing shutdown command to {Host}", Host);
 
+            using var shutdownCommand = _sshClient!.CreateCommand(
+                $"printf '{escapedPwd}\\n' | sudo -S shutdown -h now");
+            shutdownCommand.CommandTimeout = TimeSpan.FromSeconds(10);
+
             try
             {
-                await ExecuteCommandAsync(
-                    $"printf '{escapedPwd}\\n' | sudo -S shutdown -h now",
-                    cancellationToken);
+                await Task.Run(() => shutdownCommand.Execute(), cancellationToken);
+
+                // ExitStatus is null when the channel closed before an exit status arrived,
+                // i.e. the host went down underneath us. That is success.
+                var exit = shutdownCommand.ExitStatus ?? -1;
+                if (exit != 0 && exit != -1)
+                {
+                    throw new InvalidOperationException(
+                        $"Shutdown command failed (exit {exit}): {shutdownCommand.Error?.Trim()}");
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex) when (
+                ex is SshException ||            // includes SshConnectionException and SshOperationTimeoutException
+                ex is SocketException ||
+                ex is IOException ||
+                ex is ObjectDisposedException)
+            {
+                // The command was sent; the link dying (or going silent) as the host powers off is expected.
+                _logger.LogDebug(ex, "SSH connection closed during shutdown — treating as success.");
+            }
+
+            // Tidy up so IsConnected is false and the next power off reconnects from scratch.
+            try
+            {
+                await DisconnectAsync();
             }
             catch (Exception ex)
             {
-                // The SSH connection closing as the host powers off is expected -
-                // ExecuteCommandAsync already ran HandleConnectionLostAsync/cleanup
-                // internally before rethrowing, so there's nothing left to do here.
-                _logger.LogDebug(ex, "SSH connection closed during shutdown — this is expected.");
+                _logger.LogDebug(ex, "Error disconnecting after shutdown — forcing client disposal.");
+                DisposeClients();
             }
         }
 

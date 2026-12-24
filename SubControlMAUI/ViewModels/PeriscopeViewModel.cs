@@ -670,7 +670,7 @@ public partial class PeriscopeViewModel : BaseViewModel, IDisposable
         try
         {
             if (MainThread.IsMainThread) StatusText = text;
-            else MainThread.BeginInvokeOnMainThread(() => StatusText = text);
+            else MainThread.BeginInvokeOnMainThread(() => { if (!_isClosing) StatusText = text; });
         }
         catch (Exception ex)
         {

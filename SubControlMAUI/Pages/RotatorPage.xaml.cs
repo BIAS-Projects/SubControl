@@ -6,29 +6,26 @@ public partial class RotatorPage : ContentPage
 {
     private readonly RotatorViewModel _viewModel;
 
+    private bool _closed;
+
     public RotatorPage(RotatorViewModel viewModel)
     {
         InitializeComponent();
-
         _viewModel = viewModel;
-
         BindingContext = _viewModel;
 
-        _viewModel.RefreshGaugeView = () =>
+        _viewModel.RefreshGaugeView = () => MainThread.BeginInvokeOnMainThread(() =>
         {
-            MainThread.BeginInvokeOnMainThread(() =>
-            {
-                GaugeView.Invalidate();
-            });
-        };
+            if (!_closed) GaugeView.Invalidate(); 
+        });
     }
 
     protected override void OnAppearing()
     {
         base.OnAppearing();
-
-        _viewModel.OnAppearing();
+        if (!_closed) _viewModel.OnAppearing();   // don't restart during teardown
     }
+
 
     protected override void OnDisappearing()
     {
@@ -37,5 +34,12 @@ public partial class RotatorPage : ContentPage
         _viewModel.OnDisappearing();
     }
 
-
+    public void Shutdown()
+    {
+        _closed = true;
+        _viewModel.RefreshGaugeView = null;
+        _viewModel.OnDisappearing();
+        BindingContext = null;        // stop updates from the long-lived ViewModel
+        this.DisconnectHandlers();    // detach the native controls (.NET 9 or later)
+    }
 }

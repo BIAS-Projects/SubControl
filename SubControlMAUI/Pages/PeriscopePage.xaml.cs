@@ -14,6 +14,8 @@ public partial class PeriscopePage : ContentPage
     // went away while InitializeAsync() was still awaiting.
     private volatile bool _isAppearing;
 
+    private bool _closed;
+
     public double ButtonSizeScalingFactor { get; set; } = 0.1;
 
     public double LayoutSizeScalingFactor { get; set; } = 5;
@@ -48,6 +50,7 @@ public partial class PeriscopePage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        if (_closed) return;
         _isAppearing = true;
 
         try
@@ -73,6 +76,19 @@ public partial class PeriscopePage : ContentPage
         base.OnDisappearing();
         _isAppearing = false;
         Cleanup();
+    }
+
+
+
+    public void Shutdown()
+    {
+        if (_closed) return;
+        _closed = true;
+        _isAppearing = false;
+        _viewModel.StatusText = string.Empty;
+        Cleanup();                    // stops the decoders and releases frames
+        BindingContext = null;
+        this.DisconnectHandlers();
     }
 
     // Safety net: on some platforms OnDisappearing isn't guaranteed when the

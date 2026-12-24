@@ -214,7 +214,17 @@ GetFeatureByName(Feature.ClawName)?.IsEnabled == true;
 
         public string ConfigScreenPassword { get; set; } = "BIAS";
 
-        public bool RotatorBrakeEnabled = false;
+        //  public bool RotatorBrakeEnabled { get; set; } = false;
+
+        private bool _rotatorBrakeEnabled = false;
+        public bool RotatorBrakeEnabled
+        {
+            get => _rotatorBrakeEnabled;
+            set
+            {
+                _rotatorBrakeEnabled = value; // Put a breakpoint here (condition: value == true)
+            }
+        }
 
     }
 }

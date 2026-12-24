@@ -72,7 +72,7 @@ namespace SubControlMAUI
             builder.Services.AddSingleton<FeatureOptionsPage>();
             builder.Services.AddSingleton<FeatureOptionViewModel>();
 
-            builder.Services.AddSingleton<PeriscopePage>();
+            builder.Services.AddTransient<PeriscopePage>();
             builder.Services.AddSingleton<PeriscopeViewModel>();
 
             builder.Services.AddSingleton<VideoConfigPage>();
@@ -81,7 +81,7 @@ namespace SubControlMAUI
             builder.Services.AddSingleton<TechPage>();
             builder.Services.AddSingleton<TechViewModel>();
 
-            builder.Services.AddSingleton<RotatorPage>();
+            builder.Services.AddTransient<RotatorPage>();
             builder.Services.AddSingleton<RotatorViewModel>();
 
             builder.Services.AddSingleton<RotatorOptionsPage>();
@@ -102,10 +102,10 @@ namespace SubControlMAUI
             builder.Services.AddSingleton<LogsPage>();
             builder.Services.AddSingleton<LogsViewModel>();
 
-            builder.Services.AddSingleton<SliderPage>();
+            builder.Services.AddTransient<SliderPage>();
             builder.Services.AddSingleton<SliderViewModel>();
 
-            builder.Services.AddSingleton<ClawPage>();
+            builder.Services.AddTransient<ClawPage>();
             builder.Services.AddSingleton<ClawViewModel>();
 
             builder.Services.AddSingleton<SQLiteService>();

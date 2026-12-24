@@ -40,6 +40,12 @@ public partial class MainViewModel : BaseViewModel
 
     public ApplicationStateService AppState { get; }
 
+    /// <summary>
+    /// Raised (on the main thread) when the page must force every switch back to the
+    /// ViewModel's real state, e.g. after a failed switch operation.
+    /// </summary>
+    public event Action? SwitchesResyncRequested;
+
     // -------------------------------------------------------------------------
     // Protocol constants
     // -------------------------------------------------------------------------
@@ -47,7 +53,6 @@ public partial class MainViewModel : BaseViewModel
     private static string SerialFeature => nameof(MainViewModel);
     private static string CameraFeature => nameof(MainViewModel) + "CAMERA";
     private static string SystemFeature => nameof(MainViewModel) + "SYSTEM";
-    private static string RotatorFeature => Feature.RotatorName;
 
     private const string TomFlirPort = "TOM FLIR";
 
@@ -56,11 +61,21 @@ public partial class MainViewModel : BaseViewModel
     private const int MtxRtspPort = 8554;
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(5);
 
+    // Power-off SSH behaviour
+    private const int SshPowerOffAttempts = 3;
+    private static readonly TimeSpan SshPowerOffConnectTimeout = TimeSpan.FromMilliseconds(3000);
+    private static readonly TimeSpan SshPowerOffRetryDelay = TimeSpan.FromMilliseconds(500);
+
+    // Power-on reachability test
+    private static readonly TimeSpan PowerOnTestTimeout = TimeSpan.FromSeconds(2);
+
     // Keys identifying the four switchable features
     private const string KeyVideo = "Video";
     private const string KeyRotator = "Rotator";
     private const string KeySlider = "Slider";
     private const string KeyClaw = "Claw";
+
+    private static readonly string[] AllKeys = { KeyVideo, KeyRotator, KeySlider, KeyClaw };
 
     // -------------------------------------------------------------------------
     // Observable properties
@@ -68,17 +83,6 @@ public partial class MainViewModel : BaseViewModel
 
     [ObservableProperty]
     public partial bool IsConnected { get; set; } = false;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsNotSystemEnabled))]
-    [NotifyPropertyChangedFor(nameof(CanEnableSystem))]
-    [NotifyPropertyChangedFor(nameof(CanDisableSystem))]
-    [NotifyPropertyChangedFor(nameof(SystemToggleButtonImage))]
-    public partial bool IsSystemEnabled { get; set; } = false;
-
-    public bool IsNotSystemEnabled => !IsSystemEnabled;
-    public bool CanEnableSystem => AppState.IsConnected && !IsSystemEnabled;
-    public bool CanDisableSystem => AppState.IsConnected && IsSystemEnabled;
 
     [ObservableProperty]
     public partial double ButtonSize { get; set; }
@@ -108,12 +112,38 @@ public partial class MainViewModel : BaseViewModel
     public partial string ServerVersion { get; set; } = string.Empty;
 
     // -------------------------------------------------------------------------
-    // Power / Enable switch properties
+    // System Power / Connect switches
     //
-    // The switches bind two-way to these. The setter is the user's request;
-    // the getter is the real state. If an operation fails, RefreshFeatureState()
-    // raises PropertyChanged, the getter returns the unchanged value, and the
-    // switch snaps back.
+    // Both bind two-way. The setter is the user's request; the getter is the
+    // real state. After every operation RefreshFeatureState(forceSwitchSync: true)
+    // raises SwitchesResyncRequested and the page sets every switch back to the
+    // getter value, so a failed operation always snaps the switch back.
+    // -------------------------------------------------------------------------
+
+    // Defaults to on. Becomes false after a power off (successful or forced).
+    private bool _systemPowered = true;
+
+    public bool IsSystemPowerOn
+    {
+        get => _systemPowered;
+        set => _ = RequestSystemPowerAsync(value);
+    }
+
+    public bool IsConnectSwitchOn
+    {
+        get => AppState.IsConnected;
+        set => _ = RequestConnectAsync(value);
+    }
+
+    // Can't connect to a system that is powered off
+    public bool CanUseConnectSwitch => _systemPowered;
+
+    // True while the ViewModel is pushing state into the switches. Any switch change
+    // raised during this window is programmatic and must not start an operation.
+    private bool _syncingSwitches;
+
+    // -------------------------------------------------------------------------
+    // Feature Power / Enable switch properties
     // -------------------------------------------------------------------------
 
     // Power state is client-side only until the power feature is implemented.
@@ -215,17 +245,7 @@ public partial class MainViewModel : BaseViewModel
     };
 
     // -------------------------------------------------------------------------
-    // Button image helpers
-    // -------------------------------------------------------------------------
-
-    private static string ThemePrefix =>
-        Application.Current?.RequestedTheme == AppTheme.Dark ? "dark" : "light";
-
-    public string SystemToggleButtonImage =>
-        $"{ThemePrefix}_{(IsSystemEnabled ? "on" : "off")}_button.png";
-
-    // -------------------------------------------------------------------------
-    // Progress popup (shows StatusText history while a feature is being enabled)
+    // Progress popup (shows StatusText history while a switch action runs)
     // -------------------------------------------------------------------------
 
     private ProgressPopup? _progressPopup;
@@ -278,6 +298,31 @@ public partial class MainViewModel : BaseViewModel
         return ok;
     }
 
+    /// <summary>
+    /// Single entry point for every switch action: blocks re-entry, shows the
+    /// progress popup, and afterwards forces every switch back to the real state
+    /// (which is what makes a failed action snap its switch back).
+    /// </summary>
+    private async Task RunSwitchOperationAsync(string title, Func<Task<bool>> action)
+    {
+        if (IsBusy)
+        {
+            RefreshFeatureState(forceSwitchSync: true);   // reject: snap the switch back
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            await RunWithProgressAsync(title, action);
+        }
+        finally
+        {
+            IsBusy = false;
+            RefreshFeatureState(forceSwitchSync: true);
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Constructor
     // -------------------------------------------------------------------------
@@ -321,8 +366,6 @@ public partial class MainViewModel : BaseViewModel
             switch (e.PropertyName)
             {
                 case nameof(AppState.IsConnected):
-                    OnPropertyChanged(nameof(CanEnableSystem));
-                    OnPropertyChanged(nameof(CanDisableSystem));
                     IsConnected = AppState.IsConnected;
                     RefreshFeatureState();
                     break;
@@ -335,8 +378,6 @@ public partial class MainViewModel : BaseViewModel
                     break;
             }
         };
-
-        App.ThemeChanged += () => OnPropertyChanged(nameof(SystemToggleButtonImage));
     }
 
     // -------------------------------------------------------------------------
@@ -385,147 +426,310 @@ public partial class MainViewModel : BaseViewModel
     }
 
     // -------------------------------------------------------------------------
-    // Connect / Disconnect
+    // System Power switch
     // -------------------------------------------------------------------------
 
-    [RelayCommand]
-    private async Task Connect()
+    // Power-on test: the server's TCP port must answer within 2 seconds.
+    // TODO: replace with the real device power-on once it exists.
+    //private async Task<bool> PowerOnDeviceAsync()
+    //{
+    //    string host = _sqliteService.Config.IPAddress;
+
+    //    if (!int.TryParse(_sqliteService.Config.Port, out int port))
+    //    {
+    //        StatusText = $"Invalid server port '{_sqliteService.Config.Port}'";
+    //        return false;
+    //    }
+
+    //    StatusText = $"Testing connection to {host} : {port}...";
+
+    //    var (reachable, detail) = await NetworkChecks.TcpConnectAsync(host, port, PowerOnTestTimeout);
+    //    if (!reachable)
+    //    {
+    //        StatusText = $"{host} : {port} not reachable ({detail})";
+    //        return false;
+    //    }
+
+    //    StatusText = $"{host} : {port} reachable";
+    //    return true;
+    //}
+
+    /// <summary>
+    /// Call once when the page is first displayed, after GetConfig(). Tests whether the
+    /// device answers and sets the Power switch to match. Never triggers a shutdown.
+    /// </summary>
+    public async Task CheckInitialPowerStateAsync()
     {
+        if (IsBusy) return;
+
         IsBusy = true;
         try
         {
-            string host = _sqliteService.Config.IPAddress;
-            int port = int.Parse(_sqliteService.Config.Port);
-
-            StatusText = $"Testing Connection to {host} : {port}...";
-
-            var (reachable, detail) = await NetworkChecks.TcpConnectAsync(host, port, TimeSpan.FromSeconds(2));
-            if (!reachable)
-            {
-                StatusText = $"{host} : {port} not reachable ({detail})";
-                return;
-            }
-
-            await _tcpService.StartAsync(host, port);
-
-            if (!AppState.IsConnected)
-            {
-                StatusText = "Connection failed";
-                return;
-            }
-
-            StatusText = "Querying system version...";
-            await QueryServerVersionAsync();
-
-            StatusText = "Querying system features...";
-            var serialFunctions = await QuerySerialRegisteredAsync();
-
-            foreach (var feature in AppState.Features.ToList())
-            {
-                feature.IsFitted = serialFunctions.Contains(feature.Name);
-                feature.IsCommPortOpen = false;
-                feature.IsEnabled = false;
-                AppState.UpdateFeature(feature);
-            }
-
-            RefreshFeatureState();
-            StatusText = "Connected";
+            StatusText = "Checking device power state...";
+            _systemPowered = await IsServerReachableAsync();
+            StatusText = _systemPowered ? "Device is powered on" : "Device is powered off";
         }
         catch (Exception ex)
         {
-            StatusText = $"Error: {ex.Message}";
+            _loggerService.LogError(ex, "Initial power check failed");
+            _systemPowered = false;
+            StatusText = $"Power check failed: {ex.Message}";
         }
         finally
         {
             IsBusy = false;
+            RefreshFeatureState(forceSwitchSync: true);   // moves the switch without raising a request
         }
     }
 
-    [RelayCommand]
-    private async Task Disconnect()
+    private async Task<bool> IsServerReachableAsync()
     {
-        IsBusy = true;
-        try
+        string host = _sqliteService.Config.IPAddress;
+
+        if (!int.TryParse(_sqliteService.Config.Port, out int port))
         {
-            // Power down video first (best-effort) while the connection is still up
-            var tomInput = AppState.GetFeatureByName(Feature.TOMInput);
-            if (tomInput?.IsFitted == true && tomInput.IsEnabled)
+            StatusText = $"Invalid server port '{_sqliteService.Config.Port}'";
+            return false;
+        }
+
+        StatusText = $"Testing connection to {host} : {port}...";
+
+        var (reachable, detail) = await NetworkChecks.TcpConnectAsync(host, port, PowerOnTestTimeout);
+
+        StatusText = reachable
+            ? $"{host} : {port} reachable"
+            : $"{host} : {port} not reachable ({detail})";
+
+        return reachable;
+    }
+
+    // TODO: replace with the real device power-on once it exists.
+    private Task<bool> PowerOnDeviceAsync() => IsServerReachableAsync();
+    private async Task RequestSystemPowerAsync(bool on)
+    {
+        if (_syncingSwitches) return;                        // programmatic change
+        if (_systemPowered == on) return;                    // binding echo
+
+        await RunSwitchOperationAsync(
+            on ? "Powering on system" : "Powering off system",
+            () => on ? PowerOnSystemAsync() : PowerOffSystemAsync());
+    }
+
+    private async Task<bool> PowerOnSystemAsync()
+    {
+        StatusText = "Powering on system...";
+
+        if (!await PowerOnDeviceAsync())
+        {
+            StatusText = "System power on failed";
+            return false;
+        }
+
+        _systemPowered = true;
+        StatusText = "System powered on";
+        return true;
+    }
+
+    /// <summary>
+    /// Power off always runs the whole shutdown sequence, even if SSH can't be reached:
+    /// all features are disabled, the TCP link is closed and the GUI is reset. If the
+    /// shutdown command could not be sent the method returns false so the popup stays
+    /// open showing what went wrong.
+    /// </summary>
+    private async Task<bool> PowerOffSystemAsync()
+    {
+        var config = _sqliteService.Config;
+
+        // 1. Try SSH first: 3 attempts, 3 s each. A failure doesn't stop the sequence.
+        bool sshReady = await ConnectSshForPowerOffAsync();
+
+        // 2. Shut features down cleanly while the server can still answer
+        if (AppState.IsConnected)
+        {
+            StatusText = "Disabling all features...";
+            await DisableAllFeaturesAsync();
+        }
+
+        // 3. Send the shutdown command if we have SSH. A connection that drops after
+        //    the command is sent counts as success (handled inside ShutdownAsync).
+        bool shutdownSent = false;
+        if (sshReady)
+        {
+            StatusText = "Sending shutdown command...";
+            try
             {
-                StatusText = "Disabling video...";
-                await DisableVideo();
-
-                if (!AppState.SysemTesting)
-                    await CloseFeatureCommPort(TomFlirPort);
+                await _sshService.ShutdownAsync(config.PiPassword);
+                shutdownSent = true;
             }
-
-            // Close every open comm port on the server
-            foreach (var feature in AppState.Features.ToList().Where(f => f.IsCommPortOpen))
+            catch (Exception ex)
             {
-                StatusText = $"Closing {feature.Name}...";
-                await CloseFeatureCommPort(feature.Name);
+                _loggerService.LogError(ex, "Shutdown command failed");
+                StatusText = $"Shutdown command failed: {ex.Message}";
             }
+        }
+        else
+        {
+            StatusText = "No SSH connection - shutdown command could not be sent";
+        }
 
+        // 4. Forced client-side shutdown, whatever happened above
+        if (AppState.IsConnected)
+        {
+            StatusText = "Closing connection...";
             await _tcpService.StopAsync();
+        }
 
-            ResetClientState();
-            StatusText = "Disconnected";
-        }
-        finally
+        _systemPowered = false;
+        ResetClientState();
+
+        if (shutdownSent)
         {
-            RefreshFeatureState();
-            IsBusy = false;
+            StatusText = "System powered off";
+            return true;
         }
+
+        StatusText = "GUI shut down, but the device may still be running";
+        return false;
     }
 
-    // -------------------------------------------------------------------------
-    // ToggleSystem (Pi shutdown)
-    // -------------------------------------------------------------------------
-
-    [RelayCommand]
-    private async Task ToggleSystem()
+    // Tries SSH up to SshPowerOffAttempts times with a short timeout each.
+    private async Task<bool> ConnectSshForPowerOffAsync()
     {
-        if (AppState.IsNotConnected) return;
+        var config = _sqliteService.Config;
 
-        IsBusy = true;
-        try
+        if (_sshService.IsConnected)
+            return true;
+
+        for (int attempt = 1; attempt <= SshPowerOffAttempts; attempt++)
         {
-            if (!_sshService.IsConnected)
+            StatusText = $"Connecting to {config.IPAddress} (SSH, attempt {attempt}/{SshPowerOffAttempts})...";
+
+            try
             {
                 await _sshService.ConnectAsync(
-                    host: _sqliteService.Config.IPAddress,
-                    username: _sqliteService.Config.PiUserName,
-                    password: _sqliteService.Config.PiPassword);
-            }
+                    host: config.IPAddress,
+                    username: config.PiUserName,
+                    password: config.PiPassword,
+                    timeout: SshPowerOffConnectTimeout);
 
-            if (_sshService.IsConnected)
+                if (_sshService.IsConnected)
+                {
+                    StatusText = "SSH connected";
+                    return true;
+                }
+            }
+            catch (Exception ex)
             {
-                await _sshService.ShutdownAsync(_sqliteService.Config.PiPassword);
-
-                // The Pi is going down, so drop the TCP link and reset the UI
-                // without trying to close ports on the server.
-                await _tcpService.StopAsync();
-                ResetClientState();
-
-                StatusText = "Shutdown command sent.";
+                _loggerService.LogWarning(ex, "SSH attempt {Attempt}/{Max} failed", attempt, SshPowerOffAttempts);
+                StatusText = $"SSH attempt {attempt}/{SshPowerOffAttempts} failed: {ex.Message}";
             }
-            else
-            {
-                StatusText = $"Unable to connect to {_sqliteService.Config.IPAddress}.";
-            }
+
+            if (attempt < SshPowerOffAttempts)
+                await Task.Delay(SshPowerOffRetryDelay);
         }
-        catch (Exception ex)
+
+        StatusText = $"Unable to connect to {config.IPAddress} over SSH after {SshPowerOffAttempts} attempts";
+        return false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Connect switch
+    // -------------------------------------------------------------------------
+
+    private async Task RequestConnectAsync(bool on)
+    {
+        if (_syncingSwitches) return;
+        if (AppState.IsConnected == on) return;              // binding echo
+        if (!_systemPowered)
         {
-            _loggerService.LogError(ex, "Shutdown command failed");
-            StatusText = $"Unable to shut down {ex.Message}.";
+            RefreshFeatureState(forceSwitchSync: true);      // snap the switch back
+            return;
         }
-        finally
+
+        await RunSwitchOperationAsync(
+            on ? "Connecting" : "Disconnecting",
+            () => on ? ConnectToServerAsync() : DisconnectFromServerAsync());
+    }
+
+    private async Task<bool> ConnectToServerAsync()
+    {
+        string host = _sqliteService.Config.IPAddress;
+        int port = int.Parse(_sqliteService.Config.Port);
+
+        StatusText = $"Testing connection to {host} : {port}...";
+
+        var (reachable, detail) = await NetworkChecks.TcpConnectAsync(host, port, TimeSpan.FromSeconds(2));
+        if (!reachable)
         {
-            IsBusy = false;
+            StatusText = $"{host} : {port} not reachable ({detail})";
+            return false;
+        }
+
+        StatusText = $"Connecting to {host} : {port}...";
+        await _tcpService.StartAsync(host, port);
+
+        if (!AppState.IsConnected)
+        {
+            StatusText = "Connection failed";
+            return false;
+        }
+
+        StatusText = "Querying system version...";
+        await QueryServerVersionAsync();
+
+        StatusText = "Querying system features...";
+        var serialFunctions = await QuerySerialRegisteredAsync();
+
+        foreach (var feature in AppState.Features.ToList())
+        {
+            feature.IsFitted = serialFunctions.Contains(feature.Name);
+            feature.IsCommPortOpen = false;
+            feature.IsEnabled = false;
+            AppState.UpdateFeature(feature);
+        }
+
+        RefreshFeatureState();
+        StatusText = "Connected";
+        return true;
+    }
+
+    private async Task<bool> DisconnectFromServerAsync()
+    {
+        // If the link is already dead there is nothing to tell the server
+        if (AppState.IsConnected)
+        {
+            StatusText = "Disabling all features...";
+            await DisableAllFeaturesAsync();
+        }
+
+        StatusText = "Closing connection...";
+        await _tcpService.StopAsync();
+
+        ResetClientState();
+        StatusText = "Disconnected";
+        return true;
+    }
+
+    // Best-effort: disables every enabled feature and closes any comm port left open.
+    private async Task DisableAllFeaturesAsync()
+    {
+        foreach (var key in AllKeys)
+        {
+            if (IsKeyEnabled(key))
+                await DisableFeatureAsync(key);
+        }
+
+        foreach (var feature in AppState.Features.ToList().Where(f => f.IsCommPortOpen))
+        {
+            await CloseFeatureCommPort(feature.Name);
+            feature.IsCommPortOpen = false;
+            feature.IsEnabled = false;
+            AppState.UpdateFeature(feature);
         }
     }
 
     // -------------------------------------------------------------------------
-    // Power switch (placeholder until the power feature is implemented)
+    // Feature Power switch (placeholder until the power feature is implemented)
     // -------------------------------------------------------------------------
 
     // TODO: implement real power control. Returning true keeps the UI flow working.
@@ -534,86 +738,78 @@ public partial class MainViewModel : BaseViewModel
 
     private async Task RequestPowerAsync(string key, bool on)
     {
+        if (_syncingSwitches) return;
         if (IsPowered(key) == on) return;                    // binding echo
-        if (IsBusy || !CanPowerKey(key))
+        if (!CanPowerKey(key))
         {
-            RefreshFeatureState();                           // snap the switch back
+            RefreshFeatureState(forceSwitchSync: true);      // snap the switch back
             return;
         }
 
-        IsBusy = true;
-        try
+        await RunSwitchOperationAsync(
+            on ? $"Powering on {key}" : $"Powering off {key}",
+            () => SetFeaturePowerAsync(key, on));
+    }
+
+    private async Task<bool> SetFeaturePowerAsync(string key, bool on)
+    {
+        if (on)
         {
-            if (on)
+            StatusText = $"Powering on {key}...";
+            if (!await PowerOnFeatureAsync(key))
             {
-                if (!await PowerOnFeatureAsync(key))
-                {
-                    StatusText = $"{key} power on failed";
-                    return;
-                }
-
-                _powered.Add(key);
-                StatusText = $"{key} power on";
+                StatusText = $"{key} power on failed";
+                return false;
             }
-            else
-            {
-                // Power off implies disable first
-                if (IsKeyEnabled(key))
-                    await DisableFeatureAsync(key);
 
-                if (!await PowerOffFeatureAsync(key))
-                {
-                    StatusText = $"{key} power off failed";
-                    return;
-                }
+            _powered.Add(key);
+            StatusText = $"{key} powered on";
+            return true;
+        }
 
-                _powered.Remove(key);
-                StatusText = $"{key} power off";
-            }
-        }
-        catch (Exception ex)
+        // Power off implies disable first
+        if (IsKeyEnabled(key))
         {
-            _loggerService.LogError(ex, "Power change failed for {Key}", key);
-            StatusText = $"{key} power error: {ex.Message}";
+            StatusText = $"Disabling {key}...";
+            await DisableFeatureAsync(key);
         }
-        finally
+
+        StatusText = $"Powering off {key}...";
+        if (!await PowerOffFeatureAsync(key))
         {
-            IsBusy = false;
-            RefreshFeatureState();
+            StatusText = $"{key} power off failed";
+            return false;
         }
+
+        _powered.Remove(key);
+        StatusText = $"{key} powered off";
+        return true;
     }
 
     // -------------------------------------------------------------------------
-    // Enable switch
+    // Feature Enable switch
     // -------------------------------------------------------------------------
 
     private async Task RequestEnableAsync(string key, bool on)
     {
+        if (_syncingSwitches) return;
         if (IsKeyEnabled(key) == on) return;                 // binding echo
-        if (IsBusy || !CanEnableKey(key))
+        if (!CanEnableKey(key))
         {
-            RefreshFeatureState();                           // snap the switch back
+            RefreshFeatureState(forceSwitchSync: true);      // snap the switch back
             return;
         }
 
-        IsBusy = true;
-        try
-        {
-            if (on)
-                await RunWithProgressAsync($"Enabling {key}", () => EnableFeatureAsync(key));
-            else
+        await RunSwitchOperationAsync(
+            on ? $"Enabling {key}" : $"Disabling {key}",
+            async () =>
+            {
+                if (on)
+                    return await EnableFeatureAsync(key);
+
                 await DisableFeatureAsync(key);
-        }
-        catch (Exception ex)
-        {
-            _loggerService.LogError(ex, "Enable change failed for {Key}", key);
-            StatusText = $"{key} error: {ex.Message}";
-        }
-        finally
-        {
-            IsBusy = false;
-            RefreshFeatureState();
-        }
+                return true;
+            });
     }
 
     private Task<bool> EnableFeatureAsync(string key) => key switch
@@ -807,6 +1003,7 @@ public partial class MainViewModel : BaseViewModel
                 Height = 750
             };
 
+            periscopeWindow.Destroying += (_, _) => periscopePage.Shutdown();
             Application.Current?.OpenWindow(periscopeWindow);
         }
         finally
@@ -855,6 +1052,9 @@ public partial class MainViewModel : BaseViewModel
             Height = 750
         };
 
+        // 4. Release the page when the window closes (Back button or X)
+        rotatorWindow.Destroying += (_, _) => rotatorPage.Shutdown();
+
         Application.Current?.OpenWindow(rotatorWindow);
     }
 
@@ -877,7 +1077,7 @@ public partial class MainViewModel : BaseViewModel
             Width = 1450,
             Height = 750
         };
-
+        sliderWindow.Destroying += (_, _) => sliderPage.Shutdown();
         Application.Current?.OpenWindow(sliderWindow);
     }
 
@@ -900,7 +1100,7 @@ public partial class MainViewModel : BaseViewModel
             Width = 1450,
             Height = 750
         };
-
+        clawWindow.Destroying += (_, _) => clawPage.Shutdown();
         Application.Current?.OpenWindow(clawWindow);
     }
 
@@ -1293,7 +1493,14 @@ public partial class MainViewModel : BaseViewModel
         _ => _statusColours[Status.CommClosed]
     };
 
-    private void RefreshFeatureState()
+    /// <summary>
+    /// Re-raises every state property and refreshes the status colours.
+    /// With <paramref name="forceSwitchSync"/> it also raises
+    /// <see cref="SwitchesResyncRequested"/> so the page sets every switch directly back
+    /// to the real state. Use it after any switch operation, because a plain
+    /// PropertyChanged does not always move a switch the user has already flipped.
+    /// </summary>
+    private void RefreshFeatureState(bool forceSwitchSync = false)
     {
         MainThread.BeginInvokeOnMainThread(() =>
         {
@@ -1305,25 +1512,36 @@ public partial class MainViewModel : BaseViewModel
             SliderStatusColor = GetStatusColour(AppState.GetFeatureByName(Feature.SliderName));
             ClawStatusColor = GetStatusColour(AppState.GetFeatureByName(Feature.ClawName));
 
-            // Re-raising these also snaps a switch back if its operation failed
-            foreach (var name in new[]
+            _syncingSwitches = true;
+            try
             {
-                nameof(IsVideoPowerOn),   nameof(IsRotatorPowerOn),
-                nameof(IsSliderPowerOn),  nameof(IsClawPowerOn),
-                nameof(IsVideoEnabled),   nameof(IsRotatorEnabled),
-                nameof(IsSliderEnabled),  nameof(IsClawEnabled),
-                nameof(CanPowerVideo),    nameof(CanPowerRotator),
-                nameof(CanPowerSlider),   nameof(CanPowerClaw),
-                nameof(CanEnableVideo),   nameof(CanEnableRotator),
-                nameof(CanEnableSlider),  nameof(CanEnableClaw),
-            })
+                foreach (var name in new[]
+                {
+                    nameof(IsSystemPowerOn),  nameof(IsConnectSwitchOn), nameof(CanUseConnectSwitch),
+                    nameof(IsVideoPowerOn),   nameof(IsRotatorPowerOn),
+                    nameof(IsSliderPowerOn),  nameof(IsClawPowerOn),
+                    nameof(IsVideoEnabled),   nameof(IsRotatorEnabled),
+                    nameof(IsSliderEnabled),  nameof(IsClawEnabled),
+                    nameof(CanPowerVideo),    nameof(CanPowerRotator),
+                    nameof(CanPowerSlider),   nameof(CanPowerClaw),
+                    nameof(CanEnableVideo),   nameof(CanEnableRotator),
+                    nameof(CanEnableSlider),  nameof(CanEnableClaw),
+                })
+                {
+                    OnPropertyChanged(name);
+                }
+
+                if (forceSwitchSync)
+                    SwitchesResyncRequested?.Invoke();
+            }
+            finally
             {
-                OnPropertyChanged(name);
+                _syncingSwitches = false;
             }
         });
     }
 
-    // Resets everything the client believes about the system. No server calls.
+    // Resets everything the client believes about the features. No server calls.
     private void ResetClientState()
     {
         foreach (var feature in AppState.Features.ToList())
@@ -1341,8 +1559,7 @@ public partial class MainViewModel : BaseViewModel
         AppState.SetClawEnabled(false);
 
         _powered.Clear();
-        IsSystemEnabled = false;
-        RefreshFeatureState();
+        RefreshFeatureState(forceSwitchSync: true);
     }
 
     // -------------------------------------------------------------------------

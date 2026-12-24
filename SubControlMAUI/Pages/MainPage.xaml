@@ -12,125 +12,58 @@
 
     <Grid>
 
-        <Grid RowDefinitions="50,Auto,Auto,*" Padding="10">
+        <Grid RowDefinitions="Auto,Auto,Auto,*" Padding="10">
 
             <!-- TOP SECTION -->
             <Grid Grid.Row="0"
-              ColumnDefinitions="Auto,*,20,50,20"
+              ColumnDefinitions="Auto,*,30,50,30"
               ColumnSpacing="10">
 
-                <!-- CONNECTION CONTROLS -->
+                <!-- SYSTEM POWER / CONNECT -->
                 <Grid Grid.Column="0"
-                  ColumnDefinitions="Auto,Auto"
-                  ColumnSpacing="10">
+      ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto"
+      ColumnSpacing="6" RowSpacing="0"
+      VerticalOptions="Center">
 
-                    <VerticalStackLayout
-                    Spacing="4"
-                    HorizontalOptions="Center">
-                        <!-- CONNECT -->
+                    <Label Grid.Row="0" Grid.Column="0" Text="Power" FontSize="16"
+           VerticalOptions="Center" HorizontalOptions="End" />
+                    <Switch Grid.Row="0" Grid.Column="1" x:Name="SystemPowerSwitch" Scale="1.4" Margin="10,6"
+            IsToggled="{Binding IsSystemPowerOn}" />
 
-                        <Label
-                        Text="Connect"
-                        FontSize="14"
-                        HorizontalOptions="Center" 
-                        />
-
-
-                        <ImageButton
-                        Source="{AppThemeBinding Light=light_ethernet_on.png, Dark=dark_ethernet_on.png}"
-                        WidthRequest="30"
-                        HeightRequest="30"
-                        BackgroundColor="Transparent"
-                        Grid.Column="0"
-                        Command="{Binding ConnectCommand}"
-                        IsEnabled="{Binding AppState.IsNotConnected}" />
-                    </VerticalStackLayout>
-
-                    <!-- DISCONNECT -->
-
-                    <VerticalStackLayout
-                    Spacing="4"
-                    HorizontalOptions="Center"
-                    Grid.Column="1">
-
-                        <Label
-                        Text="Disconnect"
-                        FontSize="14"
-                        HorizontalOptions="Center" 
-                        />
-
-                        <ImageButton
-                    Source="{AppThemeBinding Light=light_ethernet_off.png, Dark=dark_ethernet_off.png}"
-                    WidthRequest="30"
-                    HeightRequest="30"
-                    BackgroundColor="Transparent"
-
-                    Command="{Binding DisconnectCommand}"
-                    IsEnabled="{Binding AppState.IsConnected}" />
+                    <Label Grid.Row="1" Grid.Column="0" Text="Connect" FontSize="16"
+           VerticalOptions="Center" HorizontalOptions="End" />
+                    <Switch Grid.Row="1" Grid.Column="1" x:Name="ConnectSwitch" Scale="1.4" Margin="10,6"
+            IsToggled="{Binding IsConnectSwitchOn}"
+            IsEnabled="{Binding CanUseConnectSwitch}" />
 
 
-
-                    </VerticalStackLayout>
-
+                    <Label Grid.Column="1"></Label>
                 </Grid>
-
-                <!-- SYSTEM CONTROLS ONLY -->
-                <Grid Grid.Column="1"
-      IsEnabled="{Binding IsConnected}"
-      HorizontalOptions="Center">
-
-                    <VerticalStackLayout
-        Spacing="4"
-        HorizontalOptions="Center">
-
-                        <!-- TOGGLE SYSTEM -->
-                        <ImageButton
-            Source="{Binding SystemToggleButtonImage}"
-            WidthRequest="30"
-            HeightRequest="30"
-            BackgroundColor="Transparent"
-            IsEnabled="{Binding IsConnected}"
-            Command="{Binding ToggleSystemCommand}" />
-
-            <Label
-            Text="System"
-            FontSize="14"
-            HorizontalOptions="Center" 
-            />
-
-                    </VerticalStackLayout>
-
-                </Grid>
-
                 <!-- THEME CONTROLS -->
-                <Image Grid.Column="2"
+                    <Image Grid.Column="2"
                    WidthRequest="30"
                    HeightRequest="30"
                    Source="{AppThemeBinding Light=light_sun.png, Dark=dark_sun.png}"
                    BackgroundColor="Transparent"
                     />
 
-                <Switch Grid.Column="3"
+                    <Switch Grid.Column="3"
                     HorizontalOptions="Center"
                     IsToggled="{Binding IsDarkTheme}"
                     IsEnabled="{Binding IsNotBusy}"
                     Toggled="OnThemeSwitchToggled" />
 
-                <Image Grid.Column="4"
+                    <Image Grid.Column="4"
                    WidthRequest="30"
                    HeightRequest="30"
                    Source="{AppThemeBinding Light=light_moon.png, Dark=dark_moon.png}"
                    BackgroundColor="Transparent"/>
+ 
 
             </Grid>
 
 
-
-
-
-
-
-    <!-- Status -->
+            <!-- Status -->
             <Label Grid.Row="1"
                    Margin="0,15,0,15"
                    FontSize="16">
@@ -170,7 +103,7 @@
 
                         <Label Grid.Row="0" Grid.Column="0" Text="Power" FontSize="16"
            VerticalOptions="Center" HorizontalOptions="Start" />
-                        <Switch Grid.Row="0" Grid.Column="1" Scale="1.4"
+                        <Switch Grid.Row="0" Grid.Column="1" x:Name="VideoPowerSwitch" Scale="1.4"
             AnchorX="1" Margin="14,6"
             VerticalOptions="Center" HorizontalOptions="End"
             IsToggled="{Binding IsVideoPowerOn}"
@@ -178,7 +111,7 @@
 
                         <Label Grid.Row="1" Grid.Column="0" Text="Enable" FontSize="16"
            VerticalOptions="Center" HorizontalOptions="Start" />
-                        <Switch Grid.Row="1" Grid.Column="1" Scale="1.4"
+                        <Switch Grid.Row="1" Grid.Column="1" x:Name="VideoEnableSwitch" Scale="1.4"
             AnchorX="1" Margin="14,6"
             VerticalOptions="Center" HorizontalOptions="End"
             IsToggled="{Binding IsVideoEnabled}"
@@ -213,13 +146,13 @@
 
                         <Label Grid.Row="0" Grid.Column="0" Text="Power" FontSize="16"
                             VerticalOptions="Center" HorizontalOptions="End" />
-                        <Switch Grid.Row="0" Grid.Column="1" Scale="1.4" Margin="10,6"
+                        <Switch Grid.Row="0" Grid.Column="1" x:Name="RotatorPowerSwitch" Scale="1.4" Margin="10,6"
                                 IsToggled="{Binding IsRotatorPowerOn}"
                                 IsEnabled="{Binding CanPowerRotator}" />
 
                         <Label Grid.Row="1" Grid.Column="0" Text="Enable" FontSize="16"
                             VerticalOptions="Center" HorizontalOptions="End" />
-                        <Switch Grid.Row="1" Grid.Column="1" Scale="1.4" Margin="10,6"
+                        <Switch Grid.Row="1" Grid.Column="1" x:Name="RotatorEnableSwitch" Scale="1.4" Margin="10,6"
                                 IsToggled="{Binding IsRotatorEnabled}"
                                 IsEnabled="{Binding CanEnableRotator}" />
                     </Grid>
@@ -246,13 +179,13 @@
 
                         <Label Grid.Row="0" Grid.Column="0" Text="Power" FontSize="16"
                             VerticalOptions="Center" HorizontalOptions="End" />
-                        <Switch Grid.Row="0" Grid.Column="1" Scale="1.4" Margin="10,6"
+                        <Switch Grid.Row="0" Grid.Column="1" x:Name="SliderPowerSwitch" Scale="1.4" Margin="10,6"
                                 IsToggled="{Binding IsSliderPowerOn}"
                                 IsEnabled="{Binding CanPowerSlider}" />
 
                         <Label Grid.Row="1" Grid.Column="0" Text="Enable" FontSize="16"
                             VerticalOptions="Center" HorizontalOptions="End" />
-                        <Switch Grid.Row="1" Grid.Column="1" Scale="1.4" Margin="10,6"
+                        <Switch Grid.Row="1" Grid.Column="1" x:Name="SliderEnableSwitch" Scale="1.4" Margin="10,6"
                                 IsToggled="{Binding IsSliderEnabled}"
                                 IsEnabled="{Binding CanEnableSlider}" />
                     </Grid>
@@ -280,13 +213,13 @@
 
                         <Label Grid.Row="0" Grid.Column="0" Text="Power" FontSize="16"
                             VerticalOptions="Center" HorizontalOptions="End" />
-                        <Switch Grid.Row="0" Grid.Column="1" Scale="1.4" Margin="10,6"
+                        <Switch Grid.Row="0" Grid.Column="1" x:Name="ClawPowerSwitch" Scale="1.4" Margin="10,6"
                                 IsToggled="{Binding IsClawPowerOn}"
                                 IsEnabled="{Binding CanPowerClaw}" />
 
                         <Label Grid.Row="1" Grid.Column="0" Text="Enable" FontSize="16"
                             VerticalOptions="Center" HorizontalOptions="End" />
-                        <Switch Grid.Row="1" Grid.Column="1" Scale="1.4" Margin="10,6"
+                        <Switch Grid.Row="1" Grid.Column="1" x:Name="ClawEnableSwitch" Scale="1.4" Margin="10,6"
                                 IsToggled="{Binding IsClawEnabled}"
                                 IsEnabled="{Binding CanEnableClaw}" />
                     </Grid>
