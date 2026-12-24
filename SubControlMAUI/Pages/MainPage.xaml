@@ -19,26 +19,36 @@
               ColumnDefinitions="Auto,*,30,50,30"
               ColumnSpacing="10">
 
-                <!-- SYSTEM POWER / CONNECT -->
+                <!-- CONNECTION AND POWER -->
+
                 <Grid Grid.Column="0"
       ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto"
-      ColumnSpacing="6" RowSpacing="0"
+      ColumnSpacing="12" RowSpacing="-6"
       VerticalOptions="Center">
 
                     <Label Grid.Row="0" Grid.Column="0" Text="Power" FontSize="16"
-           VerticalOptions="Center" HorizontalOptions="End" />
-                    <Switch Grid.Row="0" Grid.Column="1" x:Name="SystemPowerSwitch" Scale="1.4" Margin="10,6"
-            IsToggled="{Binding IsSystemPowerOn}" />
+           VerticalOptions="Center" VerticalTextAlignment="Center"
+           HorizontalOptions="Start" />
+                    <Switch Grid.Row="0" Grid.Column="1" x:Name="SystemPowerSwitch"
+            Scale="1.4" AnchorX="0" AnchorY="0.5"
+            MinimumHeightRequest="0"
+            Margin="0,0,24,0"
+            IsToggled="{Binding IsSystemPowerOn}"
+            VerticalOptions="Center" HorizontalOptions="Start" />
 
                     <Label Grid.Row="1" Grid.Column="0" Text="Connect" FontSize="16"
-           VerticalOptions="Center" HorizontalOptions="End" />
-                    <Switch Grid.Row="1" Grid.Column="1" x:Name="ConnectSwitch" Scale="1.4" Margin="10,6"
+           VerticalOptions="Center" VerticalTextAlignment="Center"
+           HorizontalOptions="Start" />
+                    <Switch Grid.Row="1" Grid.Column="1" x:Name="ConnectSwitch"
+            Scale="1.4" AnchorX="0" AnchorY="0.5"
+            MinimumHeightRequest="0"
+            Margin="0,0,24,0"
             IsToggled="{Binding IsConnectSwitchOn}"
-            IsEnabled="{Binding CanUseConnectSwitch}" />
-
-
-                    <Label Grid.Column="1"></Label>
+            IsEnabled="{Binding CanUseConnectSwitch}"
+            VerticalOptions="Center" HorizontalOptions="Start" />
                 </Grid>
+
+
                 <!-- THEME CONTROLS -->
                     <Image Grid.Column="2"
                    WidthRequest="30"
@@ -92,151 +102,204 @@
 
 
 
-
-
+                <!-- VIDEO -->
                 <VerticalStackLayout Grid.Column="0" Spacing="8" HorizontalOptions="Center">
 
-                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto"
-      ColumnSpacing="24" RowSpacing="4"
-      WidthRequest="220"
-      HorizontalOptions="Center">
+                    <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto"
+          ColumnSpacing="12" RowSpacing="-6"
+          HorizontalOptions="Center" VerticalOptions="Center">
 
                         <Label Grid.Row="0" Grid.Column="0" Text="Power" FontSize="16"
-           VerticalOptions="Center" HorizontalOptions="Start" />
-                        <Switch Grid.Row="0" Grid.Column="1" x:Name="VideoPowerSwitch" Scale="1.4"
-            AnchorX="1" Margin="14,6"
-            VerticalOptions="Center" HorizontalOptions="End"
-            IsToggled="{Binding IsVideoPowerOn}"
-            IsEnabled="{Binding CanPowerVideo}" />
+               VerticalOptions="Center" VerticalTextAlignment="Center"
+               HorizontalOptions="End" />
+                        <Switch Grid.Row="0" Grid.Column="1" x:Name="VideoPowerSwitch"
+                Scale="1.4" AnchorX="0.5" AnchorY="0.5"
+                MinimumWidthRequest="0" MinimumHeightRequest="0"
+                OnColor="Green"
+                Margin="10,0"
+                VerticalOptions="Center" HorizontalOptions="Center"
+                IsToggled="{Binding IsVideoPowerOn}"
+                IsEnabled="{Binding CanPowerVideo}" />
 
                         <Label Grid.Row="1" Grid.Column="0" Text="Enable" FontSize="16"
-           VerticalOptions="Center" HorizontalOptions="Start" />
-                        <Switch Grid.Row="1" Grid.Column="1" x:Name="VideoEnableSwitch" Scale="1.4"
-            AnchorX="1" Margin="14,6"
-            VerticalOptions="Center" HorizontalOptions="End"
-            IsToggled="{Binding IsVideoEnabled}"
-            IsEnabled="{Binding CanEnableVideo}" />
+               VerticalOptions="Center" VerticalTextAlignment="Center"
+               HorizontalOptions="End" />
+                        <Switch Grid.Row="1" Grid.Column="1" x:Name="VideoEnableSwitch"
+                Scale="1.4" AnchorX="0.5" AnchorY="0.5"
+                MinimumWidthRequest="0" MinimumHeightRequest="0"
+                Margin="10,0"
+                VerticalOptions="Center" HorizontalOptions="Center"
+                IsToggled="{Binding IsVideoEnabled}"
+                IsEnabled="{Binding CanEnableVideo}" />
                     </Grid>
 
-
-
-
                     <ImageButton
-                        Source="{AppThemeBinding Light=light_video.png, Dark=dark_video.png}"
-                        WidthRequest="{Binding ButtonSize}"
-                        HeightRequest="{Binding ButtonSize}"
-                        BackgroundColor="Transparent"
-                        Command="{Binding VideoCommand}"
-                        IsEnabled="{Binding IsVideoEnabled}" />
-
+        Source="{AppThemeBinding Light=light_video.png, Dark=dark_video.png}"
+        WidthRequest="{Binding ButtonSize}"
+        HeightRequest="{Binding ButtonSize}"
+        HorizontalOptions="Center"
+        BackgroundColor="Transparent"
+        Command="{Binding VideoCommand}"
+        IsEnabled="{Binding IsVideoEnabled}" />
 
                     <BoxView HeightRequest="8"
-                     WidthRequest="60"
-                     CornerRadius="4"
-                     Color="{Binding VideoStatusColor}" />
+             WidthRequest="60"
+             CornerRadius="4"
+             HorizontalOptions="Center"
+             Color="{Binding VideoStatusColor}" />
 
-                    <Label Text="Video" HorizontalOptions="Center"/>
+                    <Label Text="Video" HorizontalOptions="Center" />
                 </VerticalStackLayout>
+
+
+
 
                 <!-- ROTATOR -->
                 <VerticalStackLayout Grid.Column="1" Spacing="8" HorizontalOptions="Center">
+
                     <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto"
-                        ColumnSpacing="6" RowSpacing="0"
-                        HorizontalOptions="Center">
+          ColumnSpacing="12" RowSpacing="-6"
+          HorizontalOptions="Center" VerticalOptions="Center">
 
                         <Label Grid.Row="0" Grid.Column="0" Text="Power" FontSize="16"
-                            VerticalOptions="Center" HorizontalOptions="End" />
-                        <Switch Grid.Row="0" Grid.Column="1" x:Name="RotatorPowerSwitch" Scale="1.4" Margin="10,6"
-                                IsToggled="{Binding IsRotatorPowerOn}"
-                                IsEnabled="{Binding CanPowerRotator}" />
+               VerticalOptions="Center" VerticalTextAlignment="Center"
+               HorizontalOptions="End" />
+                        <Switch Grid.Row="0" Grid.Column="1" x:Name="RotatorPowerSwitch"
+                Scale="1.4" AnchorX="0.5" AnchorY="0.5"
+                MinimumWidthRequest="0" MinimumHeightRequest="0"
+                Margin="10,0"
+                VerticalOptions="Center" HorizontalOptions="Center"
+                IsToggled="{Binding IsRotatorPowerOn}"
+                IsEnabled="{Binding CanPowerRotator}" />
 
                         <Label Grid.Row="1" Grid.Column="0" Text="Enable" FontSize="16"
-                            VerticalOptions="Center" HorizontalOptions="End" />
-                        <Switch Grid.Row="1" Grid.Column="1" x:Name="RotatorEnableSwitch" Scale="1.4" Margin="10,6"
-                                IsToggled="{Binding IsRotatorEnabled}"
-                                IsEnabled="{Binding CanEnableRotator}" />
+               VerticalOptions="Center" VerticalTextAlignment="Center"
+               HorizontalOptions="End" />
+                        <Switch Grid.Row="1" Grid.Column="1" x:Name="RotatorEnableSwitch"
+                Scale="1.4" AnchorX="0.5" AnchorY="0.5"
+                MinimumWidthRequest="0" MinimumHeightRequest="0"
+                Margin="10,0"
+                VerticalOptions="Center" HorizontalOptions="Center"
+                IsToggled="{Binding IsRotatorEnabled}"
+                IsEnabled="{Binding CanEnableRotator}" />
                     </Grid>
-                    <ImageButton Source="{AppThemeBinding Light=light_roundabout.png, Dark=dark_roundabout.png}"
-                                 WidthRequest="{Binding ButtonSize}"
-                                 HeightRequest="{Binding ButtonSize}"
-                                 BackgroundColor="Transparent"
-                                 Command="{Binding RotatorCommand}"
-                                 IsEnabled="{Binding IsRotatorEnabled}" />
+
+                    <ImageButton
+        Source="{AppThemeBinding Light=light_roundabout.png, Dark=dark_roundabout.png}"
+        WidthRequest="{Binding ButtonSize}"
+        HeightRequest="{Binding ButtonSize}"
+        HorizontalOptions="Center"
+        BackgroundColor="Transparent"
+        Command="{Binding RotatorCommand}"
+        IsEnabled="{Binding IsRotatorEnabled}" />
 
                     <BoxView HeightRequest="8"
-                             WidthRequest="60"
-                             CornerRadius="4"
-                             Color="{Binding RotatorStatusColor}" />
+             WidthRequest="60"
+             CornerRadius="4"
+             HorizontalOptions="Center"
+             Color="{Binding RotatorStatusColor}" />
 
-                    <Label Text="Rotator" HorizontalOptions="Center"/>
+                    <Label Text="Rotator" HorizontalOptions="Center" />
                 </VerticalStackLayout>
+
 
                 <!-- SLIDER -->
                 <VerticalStackLayout Grid.Column="2" Spacing="8" HorizontalOptions="Center">
+
                     <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto"
-                        ColumnSpacing="6" RowSpacing="0"
-                        HorizontalOptions="Center">
+          ColumnSpacing="12" RowSpacing="-6"
+          HorizontalOptions="Center" VerticalOptions="Center">
 
                         <Label Grid.Row="0" Grid.Column="0" Text="Power" FontSize="16"
-                            VerticalOptions="Center" HorizontalOptions="End" />
-                        <Switch Grid.Row="0" Grid.Column="1" x:Name="SliderPowerSwitch" Scale="1.4" Margin="10,6"
-                                IsToggled="{Binding IsSliderPowerOn}"
-                                IsEnabled="{Binding CanPowerSlider}" />
+               VerticalOptions="Center" VerticalTextAlignment="Center"
+               HorizontalOptions="End" />
+                        <Switch Grid.Row="0" Grid.Column="1" x:Name="SliderPowerSwitch"
+                Scale="1.4" AnchorX="0.5" AnchorY="0.5"
+                MinimumWidthRequest="0" MinimumHeightRequest="0"
+                Margin="10,0"
+                VerticalOptions="Center" HorizontalOptions="Center"
+                IsToggled="{Binding IsSliderPowerOn}"
+                IsEnabled="{Binding CanPowerSlider}" />
 
                         <Label Grid.Row="1" Grid.Column="0" Text="Enable" FontSize="16"
-                            VerticalOptions="Center" HorizontalOptions="End" />
-                        <Switch Grid.Row="1" Grid.Column="1" x:Name="SliderEnableSwitch" Scale="1.4" Margin="10,6"
-                                IsToggled="{Binding IsSliderEnabled}"
-                                IsEnabled="{Binding CanEnableSlider}" />
+               VerticalOptions="Center" VerticalTextAlignment="Center"
+               HorizontalOptions="End" />
+                        <Switch Grid.Row="1" Grid.Column="1" x:Name="SliderEnableSwitch"
+                Scale="1.4" AnchorX="0.5" AnchorY="0.5"
+                MinimumWidthRequest="0" MinimumHeightRequest="0"
+                Margin="10,0"
+                VerticalOptions="Center" HorizontalOptions="Center"
+                IsToggled="{Binding IsSliderEnabled}"
+                IsEnabled="{Binding CanEnableSlider}" />
                     </Grid>
 
-                    <ImageButton Source="{AppThemeBinding Light=light_slider.png, Dark=dark_slider.png}"
-                                 WidthRequest="{Binding ButtonSize}"
-                                 HeightRequest="{Binding ButtonSize}"
-                                 BackgroundColor="Transparent"
-                                 Command="{Binding SliderCommand}"
-                                 IsEnabled="{Binding IsSliderEnabled}" />
+                    <ImageButton
+        Source="{AppThemeBinding Light=light_slider.png, Dark=dark_slider.png}"
+        WidthRequest="{Binding ButtonSize}"
+        HeightRequest="{Binding ButtonSize}"
+        HorizontalOptions="Center"
+        BackgroundColor="Transparent"
+        Command="{Binding SliderCommand}"
+        IsEnabled="{Binding IsSliderEnabled}" />
 
                     <BoxView HeightRequest="8"
-                             WidthRequest="60"
-                             CornerRadius="4"
-                             Color="{Binding SliderStatusColor}" />
+             WidthRequest="60"
+             CornerRadius="4"
+             HorizontalOptions="Center"
+             Color="{Binding SliderStatusColor}" />
 
-                    <Label Text="Slider" HorizontalOptions="Center"/>
+                    <Label Text="Slider" HorizontalOptions="Center" />
                 </VerticalStackLayout>
+
 
                 <!-- Claw -->
                 <VerticalStackLayout Grid.Column="3" Spacing="8" HorizontalOptions="Center">
+
                     <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto"
-                        ColumnSpacing="6" RowSpacing="0"
-                        HorizontalOptions="Center">
+          ColumnSpacing="12" RowSpacing="-6"
+          HorizontalOptions="Center" VerticalOptions="Center">
 
                         <Label Grid.Row="0" Grid.Column="0" Text="Power" FontSize="16"
-                            VerticalOptions="Center" HorizontalOptions="End" />
-                        <Switch Grid.Row="0" Grid.Column="1" x:Name="ClawPowerSwitch" Scale="1.4" Margin="10,6"
-                                IsToggled="{Binding IsClawPowerOn}"
-                                IsEnabled="{Binding CanPowerClaw}" />
+               VerticalOptions="Center" VerticalTextAlignment="Center"
+               HorizontalOptions="End" />
+                        <Switch Grid.Row="0" Grid.Column="1" x:Name="ClawPowerSwitch"
+                Scale="1.4" AnchorX="0.5" AnchorY="0.5"
+                MinimumWidthRequest="0" MinimumHeightRequest="0"
+                Margin="10,0"
+                VerticalOptions="Center" HorizontalOptions="Center"
+                IsToggled="{Binding IsClawPowerOn}"
+                IsEnabled="{Binding CanPowerClaw}" />
 
                         <Label Grid.Row="1" Grid.Column="0" Text="Enable" FontSize="16"
-                            VerticalOptions="Center" HorizontalOptions="End" />
-                        <Switch Grid.Row="1" Grid.Column="1" x:Name="ClawEnableSwitch" Scale="1.4" Margin="10,6"
-                                IsToggled="{Binding IsClawEnabled}"
-                                IsEnabled="{Binding CanEnableClaw}" />
+               VerticalOptions="Center" VerticalTextAlignment="Center"
+               HorizontalOptions="End" />
+                        <Switch Grid.Row="1" Grid.Column="1" x:Name="ClawEnableSwitch"
+                Scale="1.4" AnchorX="0.5" AnchorY="0.5"
+                MinimumWidthRequest="0" MinimumHeightRequest="0"
+                Margin="10,0"
+                VerticalOptions="Center" HorizontalOptions="Center"
+                IsToggled="{Binding IsClawEnabled}"
+                IsEnabled="{Binding CanEnableClaw}" />
                     </Grid>
-                    <ImageButton Source="{AppThemeBinding Light=light_robot_arm.png, Dark=dark_robot_arm.png}"
-                                 WidthRequest="{Binding ButtonSize}"
-                                 HeightRequest="{Binding ButtonSize}"
-                                 BackgroundColor="Transparent"
-                                 Command="{Binding ClawCommand}"
-                                 IsEnabled="{Binding IsClawEnabled}" />
+
+                    <ImageButton
+        Source="{AppThemeBinding Light=light_robot_arm.png, Dark=dark_robot_arm.png}"
+        WidthRequest="{Binding ButtonSize}"
+        HeightRequest="{Binding ButtonSize}"
+        HorizontalOptions="Center"
+        BackgroundColor="Transparent"
+        Command="{Binding ClawCommand}"
+        IsEnabled="{Binding IsClawEnabled}" />
 
                     <BoxView HeightRequest="8"
-                             WidthRequest="60"
-                             CornerRadius="4"
-                             Color="{Binding ClawStatusColor}" />
+             WidthRequest="60"
+             CornerRadius="4"
+             HorizontalOptions="Center"
+             Color="{Binding ClawStatusColor}" />
 
-                    <Label Text="Claw" HorizontalOptions="Center"/>
+                    <Label Text="Claw" HorizontalOptions="Center" />
                 </VerticalStackLayout>
+
 
 
                 <!-- SETTINGS -->
