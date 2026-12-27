@@ -4,12 +4,10 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:vm="clr-namespace:SubControlMAUI.ViewModels"
+    xmlns:res="clr-namespace:SubControlMAUI.Resources.Strings"
     x:DataType="vm:SliderViewModel"
     Title="{Binding Title}"
-Shell.NavBarIsVisible="False">
-
-
-
+    Shell.NavBarIsVisible="False">
 
     <Grid>
         <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto"
@@ -20,19 +18,26 @@ Shell.NavBarIsVisible="False">
                   ColumnDefinitions="*,Auto,*"
                   Margin="0,0,0,10">
 
-                <Button Grid.Column="1"
+                <Grid
+                      Grid.Column="1"
+                      HorizontalOptions="Start"
+                      VerticalOptions="Center"
+                      BackgroundColor="Transparent"
+                      ToolTipProperties.Text="{x:Static res:AppResources.SliderBackTooltip}">
+                    <Button
                         Text="⬅ Back"
                         FontSize="18"
-                        HorizontalOptions="Start"
-                        VerticalOptions="Center"
                         Command="{Binding CloseSliderWindowCommand}" />
+                </Grid>
 
-                <Label Grid.Column="0"
-                       Text="{Binding Title}"
-                       FontSize="22"
-                       FontAttributes="Bold"
-                       HorizontalOptions="Start"
-                       VerticalOptions="Center" />
+                <Label
+                    Grid.Column="0"
+                    Text="{Binding Title}"
+                    FontSize="22"
+                    FontAttributes="Bold"
+                    HorizontalOptions="Start"
+                    VerticalOptions="Center"
+                     />
 
                 <!-- Empty right column to keep title centred -->
                 <Label Grid.Column="2" />
@@ -40,61 +45,72 @@ Shell.NavBarIsVisible="False">
             </Grid>
 
             <!-- STATUS BAR -->
-            <Border Grid.Row="1"
-                    StrokeThickness="0"
-                    Padding="12,8">
+            <Border
+                Grid.Row="1"
+                StrokeThickness="0"
+                Padding="12,8"
+                ToolTipProperties.Text="{x:Static res:AppResources.SliderStatusTooltip}">
                 <Grid ColumnDefinitions="Auto,*">
                     <Label Text="Status:"
                            FontAttributes="Bold"
-                           VerticalOptions="Center" />
+                           VerticalOptions="Center"
+                           ToolTipProperties.Text="{x:Static res:AppResources.SliderStatusTooltip}" />
                     <Label Grid.Column="1"
                            Margin="10,0,0,0"
                            Text="{Binding StatusText}"
                            VerticalOptions="Center"
-                           LineBreakMode="TailTruncation" />
+                           LineBreakMode="TailTruncation"
+                           ToolTipProperties.Text="{x:Static res:AppResources.SliderStatusTooltip}" />
                 </Grid>
             </Border>
 
-
             <Grid Grid.Row="2"
                   ColumnDefinitions="*,2*,*">
-                <Button Grid.Column="0"
+
+                <Grid
+                      Grid.Column="0"
+                      VerticalOptions="Center"
+                      BackgroundColor="Transparent"
+                      ToolTipProperties.Text="{x:Static res:AppResources.SliderSendTestTooltip}">
+                    <Button
                         Text="Send Test Message"
                         FontSize="20"
                         HeightRequest="80"
                         Command="{Binding SendSliderMessageCommand}"
                         BorderWidth="0" />
-                <Border Grid.Column="1"
-                        StrokeThickness="2"
-                        Stroke="{AppThemeBinding Light=Black, Dark=White}"
-                        StrokeShape="RoundRectangle 20"
-                        Padding="40"
-                        HorizontalOptions="Center"
-                        VerticalOptions="Center">
+                </Grid>
+
+                <Border
+                    Grid.Column="1"
+                    StrokeThickness="2"
+                    Stroke="{AppThemeBinding Light=Black, Dark=White}"
+                    StrokeShape="RoundRectangle 20"
+                    Padding="40"
+                    HorizontalOptions="Center"
+                    VerticalOptions="Center"
+                    ToolTipProperties.Text="{x:Static res:AppResources.SliderValueTooltip}">
                     <VerticalStackLayout Spacing="20">
                         <Label Text="CVAL"
                                FontSize="20"
-                               HorizontalOptions="Center"/>
+                               HorizontalOptions="Center"
+                               ToolTipProperties.Text="{x:Static res:AppResources.SliderValueTooltip}" />
                         <Label Text="{Binding Message}"
                                FontSize="48"
                                FontAttributes="Bold"
-                               HorizontalOptions="Center"/>
+                               HorizontalOptions="Center"
+                               ToolTipProperties.Text="{x:Static res:AppResources.SliderValueTooltip}" />
                     </VerticalStackLayout>
                 </Border>
-                <Label Grid.Column="3"
-                        Text="{Binding SliderReceivedMessage}"
-                        FontSize="20"
-                        HeightRequest="80" />
+
+                <Label
+                    Grid.Column="2"
+                    Text="{Binding SliderReceivedMessage}"
+                    FontSize="20"
+                    HeightRequest="80"
+                    ToolTipProperties.Text="{x:Static res:AppResources.SliderReceivedTooltip}" />
+
             </Grid>
 
-
-
-
-
-
-
-            
-            
         </Grid>
     </Grid>
 

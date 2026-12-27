@@ -1,14 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage
     x:Class="SubControlMAUI.Pages.MainPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:vm="clr-namespace:SubControlMAUI.ViewModels"
+    xmlns:res="clr-namespace:SubControlMAUI.Resources.Strings"
     x:DataType="vm:MainViewModel"
     Shell.NavBarIsVisible="False"
-    Title="{Binding Title}"
-    >
-
-
+    Title="{Binding Title}">
 
     <Grid>
 
@@ -16,67 +15,103 @@
 
             <!-- TOP SECTION -->
             <Grid Grid.Row="0"
-              ColumnDefinitions="Auto,*,30,50,30"
-              ColumnSpacing="10">
+                  ColumnDefinitions="Auto,*,30,50,30"
+                  ColumnSpacing="10">
 
                 <!-- CONNECTION AND POWER -->
-
                 <Grid Grid.Column="0"
-      ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto"
-      ColumnSpacing="12" RowSpacing="-6"
-      VerticalOptions="Center">
+                      ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto"
+                      ColumnSpacing="12" RowSpacing="-6"
+                      VerticalOptions="Center">
 
-                    <Label Grid.Row="0" Grid.Column="0" Text="Power" FontSize="16"
-           VerticalOptions="Center" VerticalTextAlignment="Center"
-           HorizontalOptions="Start" />
-                    <Switch Grid.Row="0" Grid.Column="1" x:Name="SystemPowerSwitch"
-            Scale="1.4" AnchorX="0" AnchorY="0.5"
-            MinimumHeightRequest="0"
-            Margin="0,0,24,0"
-            IsToggled="{Binding IsSystemPowerOn}"
-            VerticalOptions="Center" HorizontalOptions="Start" />
-
-                    <Label Grid.Row="1" Grid.Column="0" Text="Connect" FontSize="16"
-           VerticalOptions="Center" VerticalTextAlignment="Center"
-           HorizontalOptions="Start" />
-                    <Switch Grid.Row="1" Grid.Column="1" x:Name="ConnectSwitch"
-            Scale="1.4" AnchorX="0" AnchorY="0.5"
-            MinimumHeightRequest="0"
-            Margin="0,0,24,0"
-            IsToggled="{Binding IsConnectSwitchOn}"
-            IsEnabled="{Binding CanUseConnectSwitch}"
-            VerticalOptions="Center" HorizontalOptions="Start" />
+                    <Label
+                        Grid.Row="0"
+                        Grid.Column="0"
+                        Text="Power"
+                        FontSize="16"
+                        VerticalOptions="Center"
+                        VerticalTextAlignment="Center"
+                        HorizontalOptions="Start"
+                        ToolTipProperties.Text="{x:Static res:AppResources.MainSystemPowerTooltip}" />
+                    <Grid
+                          Grid.Row="0"
+                          Grid.Column="1"
+                          BackgroundColor="Transparent"
+                          ToolTipProperties.Text="{x:Static res:AppResources.MainSystemPowerTooltip}">
+                        <Switch
+                            x:Name="SystemPowerSwitch"
+                            Scale="1.4"
+                            AnchorX="0"
+                            AnchorY="0.5"
+                            MinimumHeightRequest="0"
+                            Margin="0,0,24,0"
+                            IsToggled="{Binding IsSystemPowerOn}"
+                            VerticalOptions="Center"
+                            HorizontalOptions="Start" />
+                    </Grid>
+                    <Label
+                        Grid.Row="1"
+                        Grid.Column="0"
+                        Text="Connect"
+                        FontSize="16"
+                        VerticalOptions="Center"
+                        VerticalTextAlignment="Center"
+                        HorizontalOptions="Start"
+                        ToolTipProperties.Text="{x:Static res:AppResources.MainConnectTooltip}" />
+                    <Grid
+                          Grid.Row="1"
+                          Grid.Column="1"
+                          BackgroundColor="Transparent"
+                          ToolTipProperties.Text="{x:Static res:AppResources.MainConnectTooltip}">
+                        <Switch
+                            x:Name="ConnectSwitch"
+                            Scale="1.4"
+                            AnchorX="0"
+                            AnchorY="0.5"
+                            MinimumHeightRequest="0"
+                            Margin="0,0,24,0"
+                            IsToggled="{Binding IsConnectSwitchOn}"
+                            IsEnabled="{Binding CanUseConnectSwitch}"
+                            VerticalOptions="Center"
+                            HorizontalOptions="Start" />
+                    </Grid>
                 </Grid>
 
-
                 <!-- THEME CONTROLS -->
-                    <Image Grid.Column="2"
-                   WidthRequest="30"
-                   HeightRequest="30"
-                   Source="{AppThemeBinding Light=light_sun.png, Dark=dark_sun.png}"
-                   BackgroundColor="Transparent"
-                    />
+                <Image
+                    Grid.Column="2"
+                    WidthRequest="30"
+                    HeightRequest="30"
+                    Source="{AppThemeBinding Light=light_sun.png, Dark=dark_sun.png}"
+                    BackgroundColor="Transparent"
+                    ToolTipProperties.Text="{x:Static res:AppResources.MainLightThemeTooltip}" />
 
-                    <Switch Grid.Column="3"
-                    HorizontalOptions="Center"
-                    IsToggled="{Binding IsDarkTheme}"
-                    IsEnabled="{Binding IsNotBusy}"
-                    Toggled="OnThemeSwitchToggled" />
+                <Grid
+                      Grid.Column="3"
+                      BackgroundColor="Transparent"
+                      ToolTipProperties.Text="{x:Static res:AppResources.MainThemeTooltip}">
+                    <Switch
+                        HorizontalOptions="Center"
+                        IsToggled="{Binding IsDarkTheme}"
+                        IsEnabled="{Binding IsNotBusy}"
+                        Toggled="OnThemeSwitchToggled" />
+                </Grid>
 
-                    <Image Grid.Column="4"
-                   WidthRequest="30"
-                   HeightRequest="30"
-                   Source="{AppThemeBinding Light=light_moon.png, Dark=dark_moon.png}"
-                   BackgroundColor="Transparent"/>
- 
+                <Image
+                    Grid.Column="4"
+                    WidthRequest="30"
+                    HeightRequest="30"
+                    Source="{AppThemeBinding Light=light_moon.png, Dark=dark_moon.png}"
+                    BackgroundColor="Transparent"
+                    ToolTipProperties.Text="{x:Static res:AppResources.MainDarkThemeTooltip}" />
 
             </Grid>
-
 
             <!-- Status -->
             <Label Grid.Row="1"
                    Margin="0,15,0,15"
-                   FontSize="16">
+                   FontSize="16"
+                   ToolTipProperties.Text="{x:Static res:AppResources.MainStatusTooltip}">
                 <Label.FormattedText>
                     <FormattedString>
                         <Span Text="Status: " FontAttributes="Bold"/>
@@ -85,13 +120,12 @@
                 </Label.FormattedText>
             </Label>
 
-
             <BoxView Grid.Row="2"
-         HeightRequest="1"
-         Margin="0,5,0,15"
-         Opacity="0.3"
-         Color="{AppThemeBinding Light=#000000, Dark=#FFFFFF}"
-         IsEnabled="{Binding IsConnected}"/>
+                     HeightRequest="1"
+                     Margin="0,5,0,15"
+                     Opacity="0.3"
+                     Color="{AppThemeBinding Light=#000000, Dark=#FFFFFF}"
+                     IsEnabled="{Binding IsConnected}" />
 
             <!-- Main Buttons -->
             <Grid Grid.Row="3"
@@ -100,220 +134,391 @@
                   HorizontalOptions="Center"
                   VerticalOptions="Center">
 
-
-
                 <!-- VIDEO -->
                 <VerticalStackLayout Grid.Column="0" Spacing="8" HorizontalOptions="Center">
 
                     <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto"
-          ColumnSpacing="12" RowSpacing="-6"
-          HorizontalOptions="Center" VerticalOptions="Center">
+                          ColumnSpacing="12" RowSpacing="-6"
+                          HorizontalOptions="Center" VerticalOptions="Center">
 
-                        <Label Grid.Row="0" Grid.Column="0" Text="Power" FontSize="16"
-               VerticalOptions="Center" VerticalTextAlignment="Center"
-               HorizontalOptions="End" />
-                        <Switch Grid.Row="0" Grid.Column="1" x:Name="VideoPowerSwitch"
-                Scale="1.4" AnchorX="0.5" AnchorY="0.5"
-                MinimumWidthRequest="0" MinimumHeightRequest="0"
-                OnColor="Green"
-                Margin="10,0"
-                VerticalOptions="Center" HorizontalOptions="Center"
-                IsToggled="{Binding IsVideoPowerOn}"
-                IsEnabled="{Binding CanPowerVideo}" />
-
-                        <Label Grid.Row="1" Grid.Column="0" Text="Enable" FontSize="16"
-               VerticalOptions="Center" VerticalTextAlignment="Center"
-               HorizontalOptions="End" />
-                        <Switch Grid.Row="1" Grid.Column="1" x:Name="VideoEnableSwitch"
-                Scale="1.4" AnchorX="0.5" AnchorY="0.5"
-                MinimumWidthRequest="0" MinimumHeightRequest="0"
-                Margin="10,0"
-                VerticalOptions="Center" HorizontalOptions="Center"
-                IsToggled="{Binding IsVideoEnabled}"
-                IsEnabled="{Binding CanEnableVideo}" />
+                        <Label
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            Text="Power"
+                            FontSize="16"
+                            VerticalOptions="Center"
+                            VerticalTextAlignment="Center"
+                            HorizontalOptions="End"
+                            ToolTipProperties.Text="{x:Static res:AppResources.VideoPowerTooltip}" />
+                        <Grid
+                              Grid.Row="0"
+                              Grid.Column="1"
+                              BackgroundColor="Transparent"
+                              ToolTipProperties.Text="{x:Static res:AppResources.VideoPowerTooltip}">
+                            <Switch
+                                x:Name="VideoPowerSwitch"
+                                Scale="1.4"
+                                AnchorX="0.5"
+                                AnchorY="0.5"
+                                MinimumWidthRequest="0"
+                                MinimumHeightRequest="0"
+               
+                                Margin="10,0"
+                                VerticalOptions="Center"
+                                HorizontalOptions="Center"
+                                IsToggled="{Binding IsVideoPowerOn}"
+                                IsEnabled="{Binding CanPowerVideo}" />
+                        </Grid>
+                        <Label
+                            Grid.Row="1"
+                            Grid.Column="0"
+                            Text="Enable"
+                            FontSize="16"
+                            VerticalOptions="Center"
+                            VerticalTextAlignment="Center"
+                            HorizontalOptions="End"
+                            ToolTipProperties.Text="{x:Static res:AppResources.VideoEnableTooltip}" />
+                        <Grid
+                              Grid.Row="1"
+                              Grid.Column="1"
+                              BackgroundColor="Transparent"
+                              ToolTipProperties.Text="{x:Static res:AppResources.VideoEnableTooltip}">
+                            <Switch
+                                x:Name="VideoEnableSwitch"
+                                Scale="1.4"
+                                AnchorX="0.5"
+                                AnchorY="0.5"
+                                MinimumWidthRequest="0"
+                                MinimumHeightRequest="0"
+                                Margin="10,0"
+                                VerticalOptions="Center"
+                                HorizontalOptions="Center"
+                                IsToggled="{Binding IsVideoEnabled}"
+                                IsEnabled="{Binding CanEnableVideo}" />
+                        </Grid>
                     </Grid>
 
-                    <ImageButton
-        Source="{AppThemeBinding Light=light_video.png, Dark=dark_video.png}"
-        WidthRequest="{Binding ButtonSize}"
-        HeightRequest="{Binding ButtonSize}"
-        HorizontalOptions="Center"
-        BackgroundColor="Transparent"
-        Command="{Binding VideoCommand}"
-        IsEnabled="{Binding IsVideoEnabled}" />
+                    <Grid
+                          HorizontalOptions="Center"
+                          BackgroundColor="Transparent"
+                          ToolTipProperties.Text="{x:Static res:AppResources.MainVideoOpenTooltip}">
+                        <ImageButton
+                            Source="{AppThemeBinding Light=light_video.png, Dark=dark_video.png}"
+                            WidthRequest="{Binding ButtonSize}"
+                            HeightRequest="{Binding ButtonSize}"
+                            HorizontalOptions="Center"
+                            BackgroundColor="Transparent"
+                            Command="{Binding VideoCommand}"
+                            IsEnabled="{Binding IsVideoEnabled}" />
+                    </Grid>
 
-                    <BoxView HeightRequest="8"
-             WidthRequest="60"
-             CornerRadius="4"
-             HorizontalOptions="Center"
-             Color="{Binding VideoStatusColor}" />
+                    <BoxView
+                        HeightRequest="8"
+                        WidthRequest="60"
+                        CornerRadius="4"
+                        HorizontalOptions="Center"
+                        Color="{Binding VideoStatusColor}"
+                        ToolTipProperties.Text="{x:Static res:AppResources.MainVideoStatusTooltip}" />
 
-                    <Label Text="Video" HorizontalOptions="Center" />
+                    <Label
+                        Text="Video"
+                        HorizontalOptions="Center"
+                        ToolTipProperties.Text="{x:Static res:AppResources.MainVideoOpenTooltip}" />
                 </VerticalStackLayout>
-
-
-
 
                 <!-- ROTATOR -->
                 <VerticalStackLayout Grid.Column="1" Spacing="8" HorizontalOptions="Center">
 
                     <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto"
-          ColumnSpacing="12" RowSpacing="-6"
-          HorizontalOptions="Center" VerticalOptions="Center">
+                          ColumnSpacing="12" RowSpacing="-6"
+                          HorizontalOptions="Center" VerticalOptions="Center">
 
-                        <Label Grid.Row="0" Grid.Column="0" Text="Power" FontSize="16"
-               VerticalOptions="Center" VerticalTextAlignment="Center"
-               HorizontalOptions="End" />
-                        <Switch Grid.Row="0" Grid.Column="1" x:Name="RotatorPowerSwitch"
-                Scale="1.4" AnchorX="0.5" AnchorY="0.5"
-                MinimumWidthRequest="0" MinimumHeightRequest="0"
-                Margin="10,0"
-                VerticalOptions="Center" HorizontalOptions="Center"
-                IsToggled="{Binding IsRotatorPowerOn}"
-                IsEnabled="{Binding CanPowerRotator}" />
-
-                        <Label Grid.Row="1" Grid.Column="0" Text="Enable" FontSize="16"
-               VerticalOptions="Center" VerticalTextAlignment="Center"
-               HorizontalOptions="End" />
-                        <Switch Grid.Row="1" Grid.Column="1" x:Name="RotatorEnableSwitch"
-                Scale="1.4" AnchorX="0.5" AnchorY="0.5"
-                MinimumWidthRequest="0" MinimumHeightRequest="0"
-                Margin="10,0"
-                VerticalOptions="Center" HorizontalOptions="Center"
-                IsToggled="{Binding IsRotatorEnabled}"
-                IsEnabled="{Binding CanEnableRotator}" />
+                        <Label
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            Text="Power"
+                            FontSize="16"
+                            VerticalOptions="Center"
+                            VerticalTextAlignment="Center"
+                            HorizontalOptions="End"
+                            ToolTipProperties.Text="{x:Static res:AppResources.RotatorPowerTooltip}" />
+                        <Grid
+                              Grid.Row="0"
+                              Grid.Column="1"
+                              BackgroundColor="Transparent"
+                              ToolTipProperties.Text="{x:Static res:AppResources.RotatorPowerTooltip}">
+                            <Switch
+                                x:Name="RotatorPowerSwitch"
+                                Scale="1.4"
+                                AnchorX="0.5"
+                                AnchorY="0.5"
+                                MinimumWidthRequest="0"
+                                MinimumHeightRequest="0"
+                                Margin="10,0"
+                                VerticalOptions="Center"
+                                HorizontalOptions="Center"
+                                IsToggled="{Binding IsRotatorPowerOn}"
+                                IsEnabled="{Binding CanPowerRotator}" />
+                        </Grid>
+                        <Label
+                            Grid.Row="1"
+                            Grid.Column="0"
+                            Text="Enable"
+                            FontSize="16"
+                            VerticalOptions="Center"
+                            VerticalTextAlignment="Center"
+                            HorizontalOptions="End"
+                            ToolTipProperties.Text="{x:Static res:AppResources.RotatorEnableTooltip}" />
+                        <Grid
+                              Grid.Row="1"
+                              Grid.Column="1"
+                              BackgroundColor="Transparent"
+                              ToolTipProperties.Text="{x:Static res:AppResources.RotatorEnableTooltip}">
+                            <Switch
+                                x:Name="RotatorEnableSwitch"
+                                Scale="1.4"
+                                AnchorX="0.5"
+                                AnchorY="0.5"
+                                MinimumWidthRequest="0"
+                                MinimumHeightRequest="0"
+                                Margin="10,0"
+                                VerticalOptions="Center"
+                                HorizontalOptions="Center"
+                                IsToggled="{Binding IsRotatorEnabled}"
+                                IsEnabled="{Binding CanEnableRotator}" />
+                        </Grid>
                     </Grid>
 
-                    <ImageButton
-        Source="{AppThemeBinding Light=light_roundabout.png, Dark=dark_roundabout.png}"
-        WidthRequest="{Binding ButtonSize}"
-        HeightRequest="{Binding ButtonSize}"
-        HorizontalOptions="Center"
-        BackgroundColor="Transparent"
-        Command="{Binding RotatorCommand}"
-        IsEnabled="{Binding IsRotatorEnabled}" />
+                    <Grid
+                          HorizontalOptions="Center"
+                          BackgroundColor="Transparent"
+                          ToolTipProperties.Text="{x:Static res:AppResources.MainRotatorOpenTooltip}">
+                        <ImageButton
+                            Source="{AppThemeBinding Light=light_roundabout.png, Dark=dark_roundabout.png}"
+                            WidthRequest="{Binding ButtonSize}"
+                            HeightRequest="{Binding ButtonSize}"
+                            HorizontalOptions="Center"
+                            BackgroundColor="Transparent"
+                            Command="{Binding RotatorCommand}"
+                            IsEnabled="{Binding IsRotatorEnabled}" />
+                    </Grid>
 
-                    <BoxView HeightRequest="8"
-             WidthRequest="60"
-             CornerRadius="4"
-             HorizontalOptions="Center"
-             Color="{Binding RotatorStatusColor}" />
+                    <BoxView
+                        HeightRequest="8"
+                        WidthRequest="60"
+                        CornerRadius="4"
+                        HorizontalOptions="Center"
+                        Color="{Binding RotatorStatusColor}"
+                        ToolTipProperties.Text="{x:Static res:AppResources.MainRotatorStatusTooltip}" />
 
-                    <Label Text="Rotator" HorizontalOptions="Center" />
+                    <Label
+                        Text="Rotator"
+                        HorizontalOptions="Center"
+                        ToolTipProperties.Text="{x:Static res:AppResources.MainRotatorOpenTooltip}" />
                 </VerticalStackLayout>
-
 
                 <!-- SLIDER -->
                 <VerticalStackLayout Grid.Column="2" Spacing="8" HorizontalOptions="Center">
 
                     <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto"
-          ColumnSpacing="12" RowSpacing="-6"
-          HorizontalOptions="Center" VerticalOptions="Center">
+                          ColumnSpacing="12" RowSpacing="-6"
+                          HorizontalOptions="Center" VerticalOptions="Center">
 
-                        <Label Grid.Row="0" Grid.Column="0" Text="Power" FontSize="16"
-               VerticalOptions="Center" VerticalTextAlignment="Center"
-               HorizontalOptions="End" />
-                        <Switch Grid.Row="0" Grid.Column="1" x:Name="SliderPowerSwitch"
-                Scale="1.4" AnchorX="0.5" AnchorY="0.5"
-                MinimumWidthRequest="0" MinimumHeightRequest="0"
-                Margin="10,0"
-                VerticalOptions="Center" HorizontalOptions="Center"
-                IsToggled="{Binding IsSliderPowerOn}"
-                IsEnabled="{Binding CanPowerSlider}" />
-
-                        <Label Grid.Row="1" Grid.Column="0" Text="Enable" FontSize="16"
-               VerticalOptions="Center" VerticalTextAlignment="Center"
-               HorizontalOptions="End" />
-                        <Switch Grid.Row="1" Grid.Column="1" x:Name="SliderEnableSwitch"
-                Scale="1.4" AnchorX="0.5" AnchorY="0.5"
-                MinimumWidthRequest="0" MinimumHeightRequest="0"
-                Margin="10,0"
-                VerticalOptions="Center" HorizontalOptions="Center"
-                IsToggled="{Binding IsSliderEnabled}"
-                IsEnabled="{Binding CanEnableSlider}" />
+                        <Label
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            Text="Power"
+                            FontSize="16"
+                            VerticalOptions="Center"
+                            VerticalTextAlignment="Center"
+                            HorizontalOptions="End"
+                            ToolTipProperties.Text="{x:Static res:AppResources.SliderPowerTooltip}" />
+                        <Grid
+                              Grid.Row="0"
+                              Grid.Column="1"
+                              BackgroundColor="Transparent"
+                              ToolTipProperties.Text="{x:Static res:AppResources.SliderPowerTooltip}">
+                            <Switch
+                                x:Name="SliderPowerSwitch"
+                                Scale="1.4"
+                                AnchorX="0.5"
+                                AnchorY="0.5"
+                                MinimumWidthRequest="0"
+                                MinimumHeightRequest="0"
+                                Margin="10,0"
+                                VerticalOptions="Center"
+                                HorizontalOptions="Center"
+                                IsToggled="{Binding IsSliderPowerOn}"
+                                IsEnabled="{Binding CanPowerSlider}" />
+                        </Grid>
+                        <Label
+                            Grid.Row="1"
+                            Grid.Column="0"
+                            Text="Enable"
+                            FontSize="16"
+                            VerticalOptions="Center"
+                            VerticalTextAlignment="Center"
+                            HorizontalOptions="End"
+                            ToolTipProperties.Text="{x:Static res:AppResources.SliderEnableTooltip}" />
+                        <Grid
+                              Grid.Row="1"
+                              Grid.Column="1"
+                              BackgroundColor="Transparent"
+                              ToolTipProperties.Text="{x:Static res:AppResources.SliderEnableTooltip}">
+                            <Switch
+                                x:Name="SliderEnableSwitch"
+                                Scale="1.4"
+                                AnchorX="0.5"
+                                AnchorY="0.5"
+                                MinimumWidthRequest="0"
+                                MinimumHeightRequest="0"
+                                Margin="10,0"
+                                VerticalOptions="Center"
+                                HorizontalOptions="Center"
+                                IsToggled="{Binding IsSliderEnabled}"
+                                IsEnabled="{Binding CanEnableSlider}" />
+                        </Grid>
                     </Grid>
 
-                    <ImageButton
-        Source="{AppThemeBinding Light=light_slider.png, Dark=dark_slider.png}"
-        WidthRequest="{Binding ButtonSize}"
-        HeightRequest="{Binding ButtonSize}"
-        HorizontalOptions="Center"
-        BackgroundColor="Transparent"
-        Command="{Binding SliderCommand}"
-        IsEnabled="{Binding IsSliderEnabled}" />
+                    <Grid
+                          HorizontalOptions="Center"
+                          BackgroundColor="Transparent"
+                          ToolTipProperties.Text="{x:Static res:AppResources.MainSliderOpenTooltip}">
+                        <ImageButton
+                            Source="{AppThemeBinding Light=light_slider.png, Dark=dark_slider.png}"
+                            WidthRequest="{Binding ButtonSize}"
+                            HeightRequest="{Binding ButtonSize}"
+                            HorizontalOptions="Center"
+                            BackgroundColor="Transparent"
+                            Command="{Binding SliderCommand}"
+                            IsEnabled="{Binding IsSliderEnabled}" />
+                    </Grid>
 
-                    <BoxView HeightRequest="8"
-             WidthRequest="60"
-             CornerRadius="4"
-             HorizontalOptions="Center"
-             Color="{Binding SliderStatusColor}" />
+                    <BoxView
+                        HeightRequest="8"
+                        WidthRequest="60"
+                        CornerRadius="4"
+                        HorizontalOptions="Center"
+                        Color="{Binding SliderStatusColor}"
+                        ToolTipProperties.Text="{x:Static res:AppResources.MainSliderStatusTooltip}" />
 
-                    <Label Text="Slider" HorizontalOptions="Center" />
+                    <Label
+                        Text="Slider"
+                        HorizontalOptions="Center"
+                        ToolTipProperties.Text="{x:Static res:AppResources.MainSliderOpenTooltip}" />
                 </VerticalStackLayout>
 
-
-                <!-- Claw -->
+                <!-- CLAW -->
                 <VerticalStackLayout Grid.Column="3" Spacing="8" HorizontalOptions="Center">
 
                     <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto"
-          ColumnSpacing="12" RowSpacing="-6"
-          HorizontalOptions="Center" VerticalOptions="Center">
+                          ColumnSpacing="12" RowSpacing="-6"
+                          HorizontalOptions="Center" VerticalOptions="Center">
 
-                        <Label Grid.Row="0" Grid.Column="0" Text="Power" FontSize="16"
-               VerticalOptions="Center" VerticalTextAlignment="Center"
-               HorizontalOptions="End" />
-                        <Switch Grid.Row="0" Grid.Column="1" x:Name="ClawPowerSwitch"
-                Scale="1.4" AnchorX="0.5" AnchorY="0.5"
-                MinimumWidthRequest="0" MinimumHeightRequest="0"
-                Margin="10,0"
-                VerticalOptions="Center" HorizontalOptions="Center"
-                IsToggled="{Binding IsClawPowerOn}"
-                IsEnabled="{Binding CanPowerClaw}" />
-
-                        <Label Grid.Row="1" Grid.Column="0" Text="Enable" FontSize="16"
-               VerticalOptions="Center" VerticalTextAlignment="Center"
-               HorizontalOptions="End" />
-                        <Switch Grid.Row="1" Grid.Column="1" x:Name="ClawEnableSwitch"
-                Scale="1.4" AnchorX="0.5" AnchorY="0.5"
-                MinimumWidthRequest="0" MinimumHeightRequest="0"
-                Margin="10,0"
-                VerticalOptions="Center" HorizontalOptions="Center"
-                IsToggled="{Binding IsClawEnabled}"
-                IsEnabled="{Binding CanEnableClaw}" />
+                        <Label
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            Text="Power"
+                            FontSize="16"
+                            VerticalOptions="Center"
+                            VerticalTextAlignment="Center"
+                            HorizontalOptions="End"
+                            ToolTipProperties.Text="{x:Static res:AppResources.ClawPowerTooltip}" />
+                        <Grid
+                              Grid.Row="0"
+                              Grid.Column="1"
+                              BackgroundColor="Transparent"
+                              ToolTipProperties.Text="{x:Static res:AppResources.ClawPowerTooltip}">
+                            <Switch
+                                x:Name="ClawPowerSwitch"
+                                Scale="1.4"
+                                AnchorX="0.5"
+                                AnchorY="0.5"
+                                MinimumWidthRequest="0"
+                                MinimumHeightRequest="0"
+                                Margin="10,0"
+                                VerticalOptions="Center"
+                                HorizontalOptions="Center"
+                                IsToggled="{Binding IsClawPowerOn}"
+                                IsEnabled="{Binding CanPowerClaw}" />
+                        </Grid>
+                        <Label
+                            Grid.Row="1"
+                            Grid.Column="0"
+                            Text="Enable"
+                            FontSize="16"
+                            VerticalOptions="Center"
+                            VerticalTextAlignment="Center"
+                            HorizontalOptions="End"
+                            ToolTipProperties.Text="{x:Static res:AppResources.ClawEnableTooltip}" />
+                        <Grid
+                              Grid.Row="1"
+                              Grid.Column="1"
+                              BackgroundColor="Transparent"
+                              ToolTipProperties.Text="{x:Static res:AppResources.ClawEnableTooltip}">
+                            <Switch
+                                x:Name="ClawEnableSwitch"
+                                Scale="1.4"
+                                AnchorX="0.5"
+                                AnchorY="0.5"
+                                MinimumWidthRequest="0"
+                                MinimumHeightRequest="0"
+                                Margin="10,0"
+                                VerticalOptions="Center"
+                                HorizontalOptions="Center"
+                                IsToggled="{Binding IsClawEnabled}"
+                                IsEnabled="{Binding CanEnableClaw}" />
+                        </Grid>
                     </Grid>
 
-                    <ImageButton
-        Source="{AppThemeBinding Light=light_robot_arm.png, Dark=dark_robot_arm.png}"
-        WidthRequest="{Binding ButtonSize}"
-        HeightRequest="{Binding ButtonSize}"
-        HorizontalOptions="Center"
-        BackgroundColor="Transparent"
-        Command="{Binding ClawCommand}"
-        IsEnabled="{Binding IsClawEnabled}" />
+                    <Grid
+                          HorizontalOptions="Center"
+                          BackgroundColor="Transparent"
+                          ToolTipProperties.Text="{x:Static res:AppResources.MainClawOpenTooltip}">
+                        <ImageButton
+                            Source="{AppThemeBinding Light=light_robot_arm.png, Dark=dark_robot_arm.png}"
+                            WidthRequest="{Binding ButtonSize}"
+                            HeightRequest="{Binding ButtonSize}"
+                            HorizontalOptions="Center"
+                            BackgroundColor="Transparent"
+                            Command="{Binding ClawCommand}"
+                            IsEnabled="{Binding IsClawEnabled}" />
+                    </Grid>
 
-                    <BoxView HeightRequest="8"
-             WidthRequest="60"
-             CornerRadius="4"
-             HorizontalOptions="Center"
-             Color="{Binding ClawStatusColor}" />
+                    <BoxView
+                        HeightRequest="8"
+                        WidthRequest="60"
+                        CornerRadius="4"
+                        HorizontalOptions="Center"
+                        Color="{Binding ClawStatusColor}"
+                        ToolTipProperties.Text="{x:Static res:AppResources.MainClawStatusTooltip}" />
 
-                    <Label Text="Claw" HorizontalOptions="Center" />
+                    <Label
+                        Text="Claw"
+                        HorizontalOptions="Center"
+                        ToolTipProperties.Text="{x:Static res:AppResources.MainClawOpenTooltip}" />
                 </VerticalStackLayout>
-
-
 
                 <!-- SETTINGS -->
                 <VerticalStackLayout Grid.Column="4" Spacing="8" HorizontalOptions="Center">
 
-                    
-                    <ImageButton Source="{AppThemeBinding Light=light_settings.png, Dark=dark_settings.png}"
-                                 WidthRequest="{Binding ButtonSize}"
-                                 HeightRequest="{Binding ButtonSize}"
-                                 BackgroundColor="Transparent"
-                                 Command="{Binding SettingsCommand}"
-                                 IsEnabled="{Binding IsNotBusy}" />
+                    <Grid
+                          HorizontalOptions="Center"
+                          BackgroundColor="Transparent"
+                          ToolTipProperties.Text="{x:Static res:AppResources.MainSettingsTooltip}">
+                        <ImageButton
+                            Source="{AppThemeBinding Light=light_settings.png, Dark=dark_settings.png}"
+                            WidthRequest="{Binding ButtonSize}"
+                            HeightRequest="{Binding ButtonSize}"
+                            BackgroundColor="Transparent"
+                            Command="{Binding SettingsCommand}"
+                            IsEnabled="{Binding IsNotBusy}" />
+                    </Grid>
 
-                    <Label Text="Settings" HorizontalOptions="Center"/>
+                    <Label
+                        Text="Settings"
+                        HorizontalOptions="Center"
+                        ToolTipProperties.Text="{x:Static res:AppResources.MainSettingsTooltip}" />
                 </VerticalStackLayout>
 
             </Grid>
@@ -322,14 +527,17 @@
         <!-- BUSY OVERLAY (on top) -->
         <Grid IsVisible="{Binding IsBusy}"
               BackgroundColor="#80000000"
-              ZIndex="1">
+              ZIndex="1"
+              ToolTipProperties.Text="{x:Static res:AppResources.MainBusyTooltip}">
 
-            <ActivityIndicator IsRunning="{Binding IsBusy}"
-                               IsVisible="{Binding IsBusy}"
-                               VerticalOptions="Center"
-                               HorizontalOptions="Center"
-                               WidthRequest="60"
-                               HeightRequest="60" />
+            <ActivityIndicator
+                IsRunning="{Binding IsBusy}"
+                IsVisible="{Binding IsBusy}"
+                VerticalOptions="Center"
+                HorizontalOptions="Center"
+                WidthRequest="60"
+                HeightRequest="60"
+                ToolTipProperties.Text="{x:Static res:AppResources.MainBusyTooltip}" />
         </Grid>
 
     </Grid>

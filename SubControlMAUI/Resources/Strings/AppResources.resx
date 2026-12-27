@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -117,17 +117,125 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="ClawBackTooltip" xml:space="preserve">
+    <value>Close the claw window and go back</value>
+  </data>
   <data name="ClawEnableTooltip" xml:space="preserve">
     <value>Enable or disable claw system</value>
   </data>
   <data name="ClawPowerTooltip" xml:space="preserve">
     <value>Turn claw power on and off</value>
   </data>
+  <data name="ClawReceivedTooltip" xml:space="preserve">
+    <value>Last message received from the claw</value>
+  </data>
+  <data name="ClawSendTestTooltip" xml:space="preserve">
+    <value>Send a test message to the claw</value>
+  </data>
+  <data name="ClawStatusTooltip" xml:space="preserve">
+    <value>Latest status of the claw system</value>
+  </data>
+  <data name="ClawTitleTooltip" xml:space="preserve">
+    <value>Claw control page</value>
+  </data>
+  <data name="ClawValueTooltip" xml:space="preserve">
+    <value>CVAL value for the claw test message</value>
+  </data>
+  <data name="PeriscopeBackTooltip" xml:space="preserve">
+    <value>Close the periscope window and go back</value>
+  </data>
+  <data name="PeriscopeBlackhotTooltip" xml:space="preserve">
+    <value>BLACK HOT: Greyscale colour palette showing warmer objects as black and cooler objects as white. </value>
+  </data>
+  <data name="PeriscopeBusyTooltip" xml:space="preserve">
+    <value>Please wait, an operation is in progress</value>
+  </data>
+  <data name="PeriscopeDualVideoTooltip" xml:space="preserve">
+    <value>Show standard and FLIR video together</value>
+  </data>
+  <data name="PeriscopeFlirVideoTooltip" xml:space="preserve">
+    <value>Show the FLIR thermal video</value>
+  </data>
+  <data name="PeriscopeFpsTooltip" xml:space="preserve">
+    <value>Video frame rate in frames per second</value>
+  </data>
+  <data name="PeriscopeGlowbowTooltip" xml:space="preserve">
+    <value>GLOWBLOW: A reduced colour palette showing warmer objects as lighter warm colours and cooler objects as dark cool colours.</value>
+  </data>
+  <data name="PeriscopeIronbowTooltip" xml:space="preserve">
+    <value>IRONBOW: A reduced colour palette showing warmer objects as lighter warm colours and cooler objects as dark cool colours.</value>
+  </data>
+  <data name="PeriscopeRainbowTooltip" xml:space="preserve">
+    <value>RAINBOW: A full colour palette showing warmer objects as lighter warm colours and cooler objects as dark cool colours.</value>
+  </data>
+  <data name="PeriscopeSnapshotTooltip" xml:space="preserve">
+    <value>Take a snapshot of the current video</value>
+  </data>
+  <data name="PeriscopeStandardVideoTooltip" xml:space="preserve">
+    <value>Show the standard camera video</value>
+  </data>
+  <data name="PeriscopeStatusTooltip" xml:space="preserve">
+    <value>Latest status of the video system</value>
+  </data>
+  <data name="PeriscopeStopVideoTooltip" xml:space="preserve">
+    <value>Stop the video stream</value>
+  </data>
+  <data name="PeriscopeTitleTooltip" xml:space="preserve">
+    <value>Periscope video page</value>
+  </data>
+  <data name="PeriscopeVideoViewTooltip" xml:space="preserve">
+    <value>Live video display</value>
+  </data>
+  <data name="PeriscopeWhitehotTooltip" xml:space="preserve">
+    <value>WHITE HOT: Greyscale colour palette showing warmer objects as white and cooler objects as black.</value>
+  </data>
+  <data name="RotatorBackTooltip" xml:space="preserve">
+    <value>Close the rotator window and go back</value>
+  </data>
+  <data name="RotatorBrakeTooltip" xml:space="preserve">
+    <value>Apply or release the rotator brake</value>
+  </data>
+  <data name="RotatorDeployTooltip" xml:space="preserve">
+    <value>Deploy the rotator to its maximum angle</value>
+  </data>
   <data name="RotatorEnableTooltip" xml:space="preserve">
     <value>Enable or disable rotator system</value>
   </data>
+  <data name="RotatorGaugeTooltip" xml:space="preserve">
+    <value>Gauge showing the rotator position within its range</value>
+  </data>
+  <data name="RotatorMaxAngleTooltip" xml:space="preserve">
+    <value>Maximum rotator angle</value>
+  </data>
+  <data name="RotatorMinAngleTooltip" xml:space="preserve">
+    <value>Minimum rotator angle</value>
+  </data>
+  <data name="RotatorNudgeBackwardTooltip" xml:space="preserve">
+    <value>Nudge the rotator backward by one step</value>
+  </data>
+  <data name="RotatorNudgeForwardTooltip" xml:space="preserve">
+    <value>Nudge the rotator forward by one step</value>
+  </data>
+  <data name="RotatorParkTooltip" xml:space="preserve">
+    <value>Park the rotator at its minimum angle</value>
+  </data>
+  <data name="RotatorPositionTooltip" xml:space="preserve">
+    <value>Current rotator position in degrees</value>
+  </data>
   <data name="RotatorPowerTooltip" xml:space="preserve">
     <value>Turn rotator power on and off</value>
+  </data>
+  <data name="RotatorStatusTooltip" xml:space="preserve">
+    <value>Latest status of the rotator system</value>
+  </data>
+  <data name="RotatorStopTooltip" xml:space="preserve">
+    <value>Stop rotator movement</value>
+  </data>
+  <data name="RotatorTitleTooltip" xml:space="preserve">
+    <value>Rotator control page</value>
+  </data>
+  <data name="SliderBackTooltip" xml:space="preserve">
+    <value>Close the slider window and go back</value>
   </data>
   <data name="SliderEnableTooltip" xml:space="preserve">
     <value>Enable or disable slider system</value>
@@ -135,10 +243,73 @@
   <data name="SliderPowerTooltip" xml:space="preserve">
     <value>Turn slider power on and off</value>
   </data>
+  <data name="SliderReceivedTooltip" xml:space="preserve">
+    <value>Last message received from the slider</value>
+  </data>
+  <data name="SliderSendTestTooltip" xml:space="preserve">
+    <value>Send a test message to the slider</value>
+  </data>
+  <data name="SliderStatusTooltip" xml:space="preserve">
+    <value>Latest status of the slider system</value>
+  </data>
+  <data name="SliderTitleTooltip" xml:space="preserve">
+    <value>Slider control page</value>
+  </data>
+  <data name="SliderValueTooltip" xml:space="preserve">
+    <value>CVAL value for the slider test message</value>
+  </data>
   <data name="VideoEnableTooltip" xml:space="preserve">
     <value>Enable or disable video system</value>
   </data>
   <data name="VideoPowerTooltip" xml:space="preserve">
     <value>Turn video system power on or off</value>
+  </data>
+  <data name="MainSystemPowerTooltip" xml:space="preserve">
+    <value>Turn main system power on or off</value>
+  </data>
+  <data name="MainConnectTooltip" xml:space="preserve">
+    <value>Connect to or disconnect from the system</value>
+  </data>
+  <data name="MainThemeTooltip" xml:space="preserve">
+    <value>Switch between light and dark theme</value>
+  </data>
+  <data name="MainLightThemeTooltip" xml:space="preserve">
+    <value>Light theme</value>
+  </data>
+  <data name="MainDarkThemeTooltip" xml:space="preserve">
+    <value>Dark theme</value>
+  </data>
+  <data name="MainVideoStatusTooltip" xml:space="preserve">
+    <value>Status indicator for the video system</value>
+  </data>
+  <data name="MainVideoOpenTooltip" xml:space="preserve">
+    <value>Open the video page</value>
+  </data>
+  <data name="MainRotatorStatusTooltip" xml:space="preserve">
+    <value>Status indicator for the rotator system</value>
+  </data>
+  <data name="MainRotatorOpenTooltip" xml:space="preserve">
+    <value>Open the rotator control page</value>
+  </data>
+  <data name="MainSliderStatusTooltip" xml:space="preserve">
+    <value>Status indicator for the slider system</value>
+  </data>
+  <data name="MainSliderOpenTooltip" xml:space="preserve">
+    <value>Open the slider control page</value>
+  </data>
+  <data name="MainClawStatusTooltip" xml:space="preserve">
+    <value>Status indicator for the claw system</value>
+  </data>
+  <data name="MainClawOpenTooltip" xml:space="preserve">
+    <value>Open the claw control page</value>
+  </data>
+  <data name="MainSettingsTooltip" xml:space="preserve">
+    <value>Open the settings page</value>
+  </data>
+  <data name="MainStatusTooltip" xml:space="preserve">
+    <value>Latest system status</value>
+  </data>
+  <data name="MainBusyTooltip" xml:space="preserve">
+    <value>Please wait, an operation is in progress</value>
   </data>
 </root>

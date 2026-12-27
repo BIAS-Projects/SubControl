@@ -61,6 +61,15 @@ namespace SubControlMAUI.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Close the claw window and go back.
+        /// </summary>
+        public static string ClawBackTooltip {
+            get {
+                return ResourceManager.GetString("ClawBackTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Enable or disable claw system.
         /// </summary>
         public static string ClawEnableTooltip {
@@ -79,6 +88,366 @@ namespace SubControlMAUI.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Last message received from the claw.
+        /// </summary>
+        public static string ClawReceivedTooltip {
+            get {
+                return ResourceManager.GetString("ClawReceivedTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send a test message to the claw.
+        /// </summary>
+        public static string ClawSendTestTooltip {
+            get {
+                return ResourceManager.GetString("ClawSendTestTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Latest status of the claw system.
+        /// </summary>
+        public static string ClawStatusTooltip {
+            get {
+                return ResourceManager.GetString("ClawStatusTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Claw control page.
+        /// </summary>
+        public static string ClawTitleTooltip {
+            get {
+                return ResourceManager.GetString("ClawTitleTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to CVAL value for the claw test message.
+        /// </summary>
+        public static string ClawValueTooltip {
+            get {
+                return ResourceManager.GetString("ClawValueTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Please wait, an operation is in progress.
+        /// </summary>
+        public static string MainBusyTooltip {
+            get {
+                return ResourceManager.GetString("MainBusyTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open the claw control page.
+        /// </summary>
+        public static string MainClawOpenTooltip {
+            get {
+                return ResourceManager.GetString("MainClawOpenTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Status indicator for the claw system.
+        /// </summary>
+        public static string MainClawStatusTooltip {
+            get {
+                return ResourceManager.GetString("MainClawStatusTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connect to or disconnect from the system.
+        /// </summary>
+        public static string MainConnectTooltip {
+            get {
+                return ResourceManager.GetString("MainConnectTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dark theme.
+        /// </summary>
+        public static string MainDarkThemeTooltip {
+            get {
+                return ResourceManager.GetString("MainDarkThemeTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Light theme.
+        /// </summary>
+        public static string MainLightThemeTooltip {
+            get {
+                return ResourceManager.GetString("MainLightThemeTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open the rotator control page.
+        /// </summary>
+        public static string MainRotatorOpenTooltip {
+            get {
+                return ResourceManager.GetString("MainRotatorOpenTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Status indicator for the rotator system.
+        /// </summary>
+        public static string MainRotatorStatusTooltip {
+            get {
+                return ResourceManager.GetString("MainRotatorStatusTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open the settings page.
+        /// </summary>
+        public static string MainSettingsTooltip {
+            get {
+                return ResourceManager.GetString("MainSettingsTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open the slider control page.
+        /// </summary>
+        public static string MainSliderOpenTooltip {
+            get {
+                return ResourceManager.GetString("MainSliderOpenTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Status indicator for the slider system.
+        /// </summary>
+        public static string MainSliderStatusTooltip {
+            get {
+                return ResourceManager.GetString("MainSliderStatusTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Latest system status.
+        /// </summary>
+        public static string MainStatusTooltip {
+            get {
+                return ResourceManager.GetString("MainStatusTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn main system power on or off.
+        /// </summary>
+        public static string MainSystemPowerTooltip {
+            get {
+                return ResourceManager.GetString("MainSystemPowerTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Switch between light and dark theme.
+        /// </summary>
+        public static string MainThemeTooltip {
+            get {
+                return ResourceManager.GetString("MainThemeTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open the video page.
+        /// </summary>
+        public static string MainVideoOpenTooltip {
+            get {
+                return ResourceManager.GetString("MainVideoOpenTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Status indicator for the video system.
+        /// </summary>
+        public static string MainVideoStatusTooltip {
+            get {
+                return ResourceManager.GetString("MainVideoStatusTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close the periscope window and go back.
+        /// </summary>
+        public static string PeriscopeBackTooltip {
+            get {
+                return ResourceManager.GetString("PeriscopeBackTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to BLACK HOT: Greyscale colour palette showing warmer objects as black and cooler objects as white. .
+        /// </summary>
+        public static string PeriscopeBlackhotTooltip {
+            get {
+                return ResourceManager.GetString("PeriscopeBlackhotTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Please wait, an operation is in progress.
+        /// </summary>
+        public static string PeriscopeBusyTooltip {
+            get {
+                return ResourceManager.GetString("PeriscopeBusyTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show standard and FLIR video together.
+        /// </summary>
+        public static string PeriscopeDualVideoTooltip {
+            get {
+                return ResourceManager.GetString("PeriscopeDualVideoTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show the FLIR thermal video.
+        /// </summary>
+        public static string PeriscopeFlirVideoTooltip {
+            get {
+                return ResourceManager.GetString("PeriscopeFlirVideoTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Video frame rate in frames per second.
+        /// </summary>
+        public static string PeriscopeFpsTooltip {
+            get {
+                return ResourceManager.GetString("PeriscopeFpsTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to GLOWBLOW: A reduced colour palette showing warmer objects as lighter warm colours and cooler objects as dark cool colours..
+        /// </summary>
+        public static string PeriscopeGlowbowTooltip {
+            get {
+                return ResourceManager.GetString("PeriscopeGlowbowTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to IRONBOW: A reduced colour palette showing warmer objects as lighter warm colours and cooler objects as dark cool colours..
+        /// </summary>
+        public static string PeriscopeIronbowTooltip {
+            get {
+                return ResourceManager.GetString("PeriscopeIronbowTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to RAINBOW: A full colour palette showing warmer objects as lighter warm colours and cooler objects as dark cool colours..
+        /// </summary>
+        public static string PeriscopeRainbowTooltip {
+            get {
+                return ResourceManager.GetString("PeriscopeRainbowTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Take a snapshot of the current video.
+        /// </summary>
+        public static string PeriscopeSnapshotTooltip {
+            get {
+                return ResourceManager.GetString("PeriscopeSnapshotTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show the standard camera video.
+        /// </summary>
+        public static string PeriscopeStandardVideoTooltip {
+            get {
+                return ResourceManager.GetString("PeriscopeStandardVideoTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Latest status of the video system.
+        /// </summary>
+        public static string PeriscopeStatusTooltip {
+            get {
+                return ResourceManager.GetString("PeriscopeStatusTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stop the video stream.
+        /// </summary>
+        public static string PeriscopeStopVideoTooltip {
+            get {
+                return ResourceManager.GetString("PeriscopeStopVideoTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Periscope video page.
+        /// </summary>
+        public static string PeriscopeTitleTooltip {
+            get {
+                return ResourceManager.GetString("PeriscopeTitleTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Live video display.
+        /// </summary>
+        public static string PeriscopeVideoViewTooltip {
+            get {
+                return ResourceManager.GetString("PeriscopeVideoViewTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to WHITE HOT: Greyscale colour palette showing warmer objects as white and cooler objects as black..
+        /// </summary>
+        public static string PeriscopeWhitehotTooltip {
+            get {
+                return ResourceManager.GetString("PeriscopeWhitehotTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close the rotator window and go back.
+        /// </summary>
+        public static string RotatorBackTooltip {
+            get {
+                return ResourceManager.GetString("RotatorBackTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Apply or release the rotator brake.
+        /// </summary>
+        public static string RotatorBrakeTooltip {
+            get {
+                return ResourceManager.GetString("RotatorBrakeTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deploy the rotator to its maximum angle.
+        /// </summary>
+        public static string RotatorDeployTooltip {
+            get {
+                return ResourceManager.GetString("RotatorDeployTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Enable or disable rotator system.
         /// </summary>
         public static string RotatorEnableTooltip {
@@ -88,11 +457,110 @@ namespace SubControlMAUI.Resources.Strings {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Gauge showing the rotator position within its range.
+        /// </summary>
+        public static string RotatorGaugeTooltip {
+            get {
+                return ResourceManager.GetString("RotatorGaugeTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Maximum rotator angle.
+        /// </summary>
+        public static string RotatorMaxAngleTooltip {
+            get {
+                return ResourceManager.GetString("RotatorMaxAngleTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Minimum rotator angle.
+        /// </summary>
+        public static string RotatorMinAngleTooltip {
+            get {
+                return ResourceManager.GetString("RotatorMinAngleTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nudge the rotator backward by one step.
+        /// </summary>
+        public static string RotatorNudgeBackwardTooltip {
+            get {
+                return ResourceManager.GetString("RotatorNudgeBackwardTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nudge the rotator forward by one step.
+        /// </summary>
+        public static string RotatorNudgeForwardTooltip {
+            get {
+                return ResourceManager.GetString("RotatorNudgeForwardTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Park the rotator at its minimum angle.
+        /// </summary>
+        public static string RotatorParkTooltip {
+            get {
+                return ResourceManager.GetString("RotatorParkTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Current rotator position in degrees.
+        /// </summary>
+        public static string RotatorPositionTooltip {
+            get {
+                return ResourceManager.GetString("RotatorPositionTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Turn rotator power on and off.
         /// </summary>
         public static string RotatorPowerTooltip {
             get {
                 return ResourceManager.GetString("RotatorPowerTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Latest status of the rotator system.
+        /// </summary>
+        public static string RotatorStatusTooltip {
+            get {
+                return ResourceManager.GetString("RotatorStatusTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stop rotator movement.
+        /// </summary>
+        public static string RotatorStopTooltip {
+            get {
+                return ResourceManager.GetString("RotatorStopTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rotator control page.
+        /// </summary>
+        public static string RotatorTitleTooltip {
+            get {
+                return ResourceManager.GetString("RotatorTitleTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close the slider window and go back.
+        /// </summary>
+        public static string SliderBackTooltip {
+            get {
+                return ResourceManager.GetString("SliderBackTooltip", resourceCulture);
             }
         }
         
@@ -111,6 +579,51 @@ namespace SubControlMAUI.Resources.Strings {
         public static string SliderPowerTooltip {
             get {
                 return ResourceManager.GetString("SliderPowerTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last message received from the slider.
+        /// </summary>
+        public static string SliderReceivedTooltip {
+            get {
+                return ResourceManager.GetString("SliderReceivedTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send a test message to the slider.
+        /// </summary>
+        public static string SliderSendTestTooltip {
+            get {
+                return ResourceManager.GetString("SliderSendTestTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Latest status of the slider system.
+        /// </summary>
+        public static string SliderStatusTooltip {
+            get {
+                return ResourceManager.GetString("SliderStatusTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Slider control page.
+        /// </summary>
+        public static string SliderTitleTooltip {
+            get {
+                return ResourceManager.GetString("SliderTitleTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to CVAL value for the slider test message.
+        /// </summary>
+        public static string SliderValueTooltip {
+            get {
+                return ResourceManager.GetString("SliderValueTooltip", resourceCulture);
             }
         }
         

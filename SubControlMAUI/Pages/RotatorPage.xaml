@@ -4,12 +4,10 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:vm="clr-namespace:SubControlMAUI.ViewModels"
+    xmlns:res="clr-namespace:SubControlMAUI.Resources.Strings"
     x:DataType="vm:RotatorViewModel"
     Title="{Binding Title}"
-Shell.NavBarIsVisible="False">
-
-
-
+    Shell.NavBarIsVisible="False">
 
     <Grid>
         <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto"
@@ -20,19 +18,26 @@ Shell.NavBarIsVisible="False">
                   ColumnDefinitions="*,Auto,*"
                   Margin="0,0,0,10">
 
-                <Button Grid.Column="1"
+                <Grid
+                      Grid.Column="1"
+                      HorizontalOptions="Start"
+                      VerticalOptions="Center"
+                      BackgroundColor="Transparent"
+                      ToolTipProperties.Text="{x:Static res:AppResources.RotatorBackTooltip}">
+                    <Button
                         Text="⬅ Back"
                         FontSize="18"
-                        HorizontalOptions="Start"
-                        VerticalOptions="Center"
                         Command="{Binding CloseRotatorWindowCommand}" />
+                </Grid>
 
-                <Label Grid.Column="0"
-                       Text="{Binding Title}"
-                       FontSize="22"
-                       FontAttributes="Bold"
-                       HorizontalOptions="Start"
-                       VerticalOptions="Center" />
+                <Label
+                    Grid.Column="0"
+                    Text="{Binding Title}"
+                    FontSize="22"
+                    FontAttributes="Bold"
+                    HorizontalOptions="Start"
+                    VerticalOptions="Center"
+                     />
 
                 <!-- Empty right column to keep title centred -->
                 <Label Grid.Column="2" />
@@ -40,18 +45,22 @@ Shell.NavBarIsVisible="False">
             </Grid>
 
             <!-- STATUS BAR -->
-            <Border Grid.Row="1"
-                    StrokeThickness="0"
-                    Padding="12,8">
+            <Border
+                Grid.Row="1"
+                StrokeThickness="0"
+                Padding="12,8"
+                ToolTipProperties.Text="{x:Static res:AppResources.RotatorStatusTooltip}">
                 <Grid ColumnDefinitions="Auto,*">
                     <Label Text="Status:"
                            FontAttributes="Bold"
-                           VerticalOptions="Center" />
+                           VerticalOptions="Center"
+                           ToolTipProperties.Text="{x:Static res:AppResources.RotatorStatusTooltip}" />
                     <Label Grid.Column="1"
                            Margin="10,0,0,0"
                            Text="{Binding StatusText}"
                            VerticalOptions="Center"
-                           LineBreakMode="TailTruncation" />
+                           LineBreakMode="TailTruncation"
+                           ToolTipProperties.Text="{x:Static res:AppResources.RotatorStatusTooltip}" />
                 </Grid>
             </Border>
 
@@ -59,133 +68,172 @@ Shell.NavBarIsVisible="False">
             <Grid Grid.Row="2"
                   ColumnDefinitions="*,400,*"
                   Margin="0,20,0,10">
-                <Label Grid.Column="0"
-                       Text="{Binding MinRotatorValue, StringFormat='{0}°'}"
-                       VerticalOptions="End"
-                       HorizontalOptions="End"
-                       FontSize="14"
-                       FontAttributes="Bold"
-                       Margin="0,0,6,0" />
-                <GraphicsView Grid.Column="1"
-                              x:Name="GaugeView"
-                              Drawable="{Binding GaugeDrawable}"
-                              HeightRequest="180"
-                              HorizontalOptions="Fill" />
-                <Label Grid.Column="2"
-                       Text="{Binding MaxRotatorValue, StringFormat='{0}°'}"
-                       VerticalOptions="End"
-                       HorizontalOptions="Start"
-                       FontSize="14"
-                       FontAttributes="Bold"
-                       Margin="6,0,0,0" />
+
+                <Label
+                    Grid.Column="0"
+                    Text="{Binding MinRotatorValue, StringFormat='{0}°'}"
+                    VerticalOptions="End"
+                    HorizontalOptions="End"
+                    FontSize="14"
+                    FontAttributes="Bold"
+                    Margin="0,0,6,0"
+                    ToolTipProperties.Text="{x:Static res:AppResources.RotatorMinAngleTooltip}" />
+
+                <Grid
+                      Grid.Column="1"
+                      BackgroundColor="Transparent"
+                      ToolTipProperties.Text="{x:Static res:AppResources.RotatorGaugeTooltip}">
+                    <GraphicsView
+                        x:Name="GaugeView"
+                        Drawable="{Binding GaugeDrawable}"
+                        HeightRequest="180"
+                        HorizontalOptions="Fill" />
+                </Grid>
+
+                <Label
+                    Grid.Column="2"
+                    Text="{Binding MaxRotatorValue, StringFormat='{0}°'}"
+                    VerticalOptions="End"
+                    HorizontalOptions="Start"
+                    FontSize="14"
+                    FontAttributes="Bold"
+                    Margin="6,0,0,0"
+                    ToolTipProperties.Text="{x:Static res:AppResources.RotatorMaxAngleTooltip}" />
+
             </Grid>
 
             <!-- CENTER VISUAL + SIDE ADJUST BUTTONS -->
             <Grid Grid.Row="3"
                   ColumnDefinitions="*,2*,*">
-                <Button Grid.Column="0"
+
+                <Grid
+                      Grid.Column="0"
+                      VerticalOptions="Center"
+                      BackgroundColor="Transparent"
+                      ToolTipProperties.Text="{x:Static res:AppResources.RotatorNudgeBackwardTooltip}">
+                    <Button
                         Text="{Binding AdjustValue, StringFormat='◀ -{0}°'}"
                         FontSize="20"
                         HeightRequest="80"
                         Command="{Binding AdjustBackwardCommand}"
                         IsEnabled="{Binding CanNudgeBackward}"
                         BorderWidth="0" />
-                <Border Grid.Column="1"
-                        StrokeThickness="2"
-                        Stroke="{AppThemeBinding Light=Black, Dark=White}"
-                        StrokeShape="RoundRectangle 20"
-                        Padding="40"
-                        HorizontalOptions="Center"
-                        VerticalOptions="Center">
+                </Grid>
+
+                <Border
+                    Grid.Column="1"
+                    StrokeThickness="2"
+                    Stroke="{AppThemeBinding Light=Black, Dark=White}"
+                    StrokeShape="RoundRectangle 20"
+                    Padding="40"
+                    HorizontalOptions="Center"
+                    VerticalOptions="Center"
+                    ToolTipProperties.Text="{x:Static res:AppResources.RotatorPositionTooltip}">
                     <VerticalStackLayout Spacing="20">
                         <Label Text="Rotator Position"
                                FontSize="20"
-                               HorizontalOptions="Center"/>
+                               HorizontalOptions="Center"
+                               ToolTipProperties.Text="{x:Static res:AppResources.RotatorPositionTooltip}" />
                         <Label Text="{Binding ArmAngle, StringFormat='{0:F0}°'}"
                                FontSize="48"
                                FontAttributes="Bold"
-                               HorizontalOptions="Center"/>
+                               HorizontalOptions="Center"
+                               ToolTipProperties.Text="{x:Static res:AppResources.RotatorPositionTooltip}" />
                     </VerticalStackLayout>
                 </Border>
-                <Button Grid.Column="2"
+
+                <Grid
+                      Grid.Column="2"
+                      VerticalOptions="Center"
+                      BackgroundColor="Transparent"
+                      ToolTipProperties.Text="{x:Static res:AppResources.RotatorNudgeForwardTooltip}">
+                    <Button
                         Text="{Binding AdjustValue, StringFormat='+{0}° ▶'}"
                         FontSize="20"
                         HeightRequest="80"
                         Command="{Binding AdjustForwardCommand}"
                         IsEnabled="{Binding CanNudgeForward}"
                         BorderWidth="0" />
+                </Grid>
+
             </Grid>
-
-            <!--<Grid Grid.Row="5"
-                 ColumnDefinitions="*,*,*"
-                 ColumnSpacing="20"
-                 Margin="0,30,0,0">
- 
-
-                <ImageButton
-                    Grid.Column="1"
-                      Source="{Binding RotatorBrakeButtonImage}"
-                      WidthRequest="{Binding ButtonSize}"
-                      HeightRequest="{Binding ButtonSize}"
-                      BackgroundColor="Transparent"
-                      Command="{Binding BrakeCommand}"
-                      IsEnabled="{Binding IsEnabled}" />
-
-
-            </Grid>-->
-
-
 
             <!-- BOTTOM BUTTONS -->
             <Grid Grid.Row="5"
                   ColumnDefinitions="*,*,*,*"
                   ColumnSpacing="20"
                   Margin="0,30,0,0">
-                <Button Grid.Column="0"
+
+                <Grid
+                      Grid.Column="0"
+                      VerticalOptions="Center"
+                      BackgroundColor="Transparent"
+                      ToolTipProperties.Text="{x:Static res:AppResources.RotatorParkTooltip}">
+                    <Button
                         Text="{Binding MinRotatorValue, StringFormat='◀◀ {0}°'}"
                         FontSize="20"
                         HeightRequest="80"
                         ImageSource="{AppThemeBinding Light=light_park.png, Dark=dark_park.png}"
                         ContentLayout="Top, 4"
                         Command="{Binding ParkCommand}"
-                        IsEnabled="{Binding IsNotMinRotatorValue}"/>
-                <Button Grid.Column="1"
+                        IsEnabled="{Binding IsNotMinRotatorValue}" />
+                </Grid>
+
+                <Grid
+                      Grid.Column="1"
+                      VerticalOptions="Center"
+                      BackgroundColor="Transparent"
+                      ToolTipProperties.Text="{x:Static res:AppResources.RotatorStopTooltip}">
+                    <Button
                         Text="STOP"
                         FontSize="20"
                         HeightRequest="80"
                         Command="{Binding StopCommand}"
-                        IsEnabled="{Binding IsNotBusy}"/>
-                <Button Grid.Column="2"
-        Text="{Binding BrakeButtonText}"
-        FontSize="20"
-        HeightRequest="80"
-        Command="{Binding BrakeCommand}"
-        IsEnabled="{Binding IsNotBusy}">
-                    <Button.Triggers>
-                        <DataTrigger TargetType="Button"
-                     Binding="{Binding IsBrakeEnabled}"
-                     Value="True">
-                            <Setter Property="BackgroundColor" Value="Red" />
-                        </DataTrigger>
-                        <DataTrigger TargetType="Button"
-                     Binding="{Binding IsBrakeEnabled}"
-                     Value="False">
-                            <Setter Property="BackgroundColor"
-                    Value="{AppThemeBinding Light={StaticResource Black}, Dark={StaticResource PrimaryDark}}" />
-                        </DataTrigger>
-                    </Button.Triggers>
-                </Button>
+                        IsEnabled="{Binding IsNotBusy}" />
+                </Grid>
 
-                <Button Grid.Column="3"
+                <Grid
+                      Grid.Column="2"
+                      VerticalOptions="Center"
+                      BackgroundColor="Transparent"
+                      ToolTipProperties.Text="{x:Static res:AppResources.RotatorBrakeTooltip}">
+                    <Button
+                        Text="{Binding BrakeButtonText}"
+                        FontSize="20"
+                        HeightRequest="80"
+                        Command="{Binding BrakeCommand}"
+                        IsEnabled="{Binding IsNotBusy}">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button"
+                                         Binding="{Binding IsBrakeEnabled}"
+                                         Value="True">
+                                <Setter Property="BackgroundColor" Value="Red" />
+                            </DataTrigger>
+                            <DataTrigger TargetType="Button"
+                                         Binding="{Binding IsBrakeEnabled}"
+                                         Value="False">
+                                <Setter Property="BackgroundColor"
+                                        Value="{AppThemeBinding Light={StaticResource Black}, Dark={StaticResource PrimaryDark}}" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                </Grid>
+
+                <Grid
+                      Grid.Column="3"
+                      VerticalOptions="Center"
+                      BackgroundColor="Transparent"
+                      ToolTipProperties.Text="{x:Static res:AppResources.RotatorDeployTooltip}">
+                    <Button
                         Text="{Binding MaxRotatorValue, StringFormat=' {0}° ▶▶'}"
                         FontSize="20"
                         HeightRequest="80"
                         Command="{Binding DeployCommand}"
-                        IsEnabled="{Binding IsNotMaxRotatorValue}"/>
+                        IsEnabled="{Binding IsNotMaxRotatorValue}" />
+                </Grid>
+
             </Grid>
 
-            
-            
         </Grid>
     </Grid>
 
